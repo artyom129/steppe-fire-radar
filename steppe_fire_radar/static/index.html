@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Steppe Fire Radar</title>
+  <meta name="description" content="Степные пожары Казахстана со спутников, прогноз огня на 3 часа по ветру и сёла под угрозой.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="panel" id="panel" aria-label="Fires and settlements">
+      <header class="masthead">
+        <button class="grab" id="grab" aria-label="Expand panel"></button>
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24h26" /><path d="M16 24c-5 0-7-3.5-7-6.5 0-3.2 2.4-4.6 3.4-7.5 2 1.6 2.4 3.4 2.4 4.6 1.4-.8 2.6-2.6 2.6-5.6 3.6 2.6 5.6 5.8 5.6 8.8 0 3.6-2.6 6.2-7 6.2z" /></svg>
+          <div>
+            <h1 data-i18n="title">Радар степных пожаров</h1>
+            <p class="updated" id="updated"></p>
+          </div>
+        </div>
+        <div class="switches">
+          <div class="seg" role="group" aria-label="Data source">
+            <button data-source="live" aria-pressed="true" data-i18n="live">Сейчас</button>
+            <button data-source="demo" aria-pressed="false" data-i18n="demo">Демо</button>
+          </div>
+          <div class="seg" role="group" aria-label="Language">
+            <button data-lang="kk" aria-pressed="false">Қаз</button>
+            <button data-lang="ru" aria-pressed="true">Рус</button>
+            <button data-lang="en" aria-pressed="false">Eng</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="banner" id="banner" hidden></div>
+
+      <section class="summary" id="summary" aria-live="polite"></section>
+
+      <section id="list-view">
+        <h2 class="section-title" data-i18n="atRisk">Сёла под угрозой</h2>
+        <ol class="villages" id="villages"></ol>
+        <h2 class="section-title" data-i18n="fires">Пожары</h2>
+        <ul class="fires" id="fires"></ul>
+      </section>
+
+      <section id="detail-view" hidden></section>
+
+      <footer class="foot">
+        <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь — звоните 112.</p>
+        <p class="sources"><span data-i18n="sources">Данные:</span> NASA FIRMS, Open-Meteo, OpenStreetMap, GeoNames</p>
+      </footer>
+    </aside>
+    <main class="map" id="map" aria-label="Map"></main>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

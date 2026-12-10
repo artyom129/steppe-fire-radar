@@ -1,0 +1,61 @@
+from conftest import NOW, spot
+
+from steppe_fire_radar import service
+from steppe_fire_radar.pipeline import analyze
+from steppe_fire_radar.spread import Weather
+
+HOT = Weather(33, 14, 34, 235)
+
+
+def fixed(weather):
+    return lambda points: [[weather] * 3 for _ in points]
+
+
+def test_demo_known_answer(atlas):
+    snap = service.demo_snapshot(atlas)
+    assert snap["source"] == "demo"
+    assert snap["stats"]["fires"] == 3
+    assert snap["stats"]["industrial"] == 1
+    top = snap["fires"][0]
+    assert top["level"] == "critical"
+    assert top["region"]["iso"] == "KZ-39"
+    assert top["threats"][0]["name_ru"] == "Миалы"
+    assert top["threats"][0]["eta_hours"] == 1
+    abay = next(f for f in snap["fires"] if f["region"] and f["region"]["iso"] == "KZ-10")
+    assert {t["name_ru"] for t in abay["threats"] if t["level"] == "watch"} == {
+        "Разъезд Номер Двадцать Два",
+        "Старый Майлино",
+    }
+    assert all(len(c["ring"]) > 10 for c in abay["cones"])
+    assert snap["fires"][-1]["level"] == "industrial"
+
+
+def test_low_confidence_and_far_abroad_hotspots_are_dropped(atlas):
+    spots = [spot(48.0, 70.0, conf="low"), spot(56.5, 60.0)]  # second one is in Russia, far from the border
+    snap = analyze(spots, [], fixed(HOT), atlas, NOW)
+    assert snap["fires"] == []
+
+
+def test_old_fire_is_not_active(atlas):
+    snap = analyze([spot(48.0, 70.0, minutes_ago=60 * 30)], [], fixed(HOT), atlas, NOW)
+    assert snap["fires"] == []
+
+
+def test_snow_keeps_fire_but_removes_threat_levels(atlas):
+    snow = Weather(-15, 80, 20, 270, snow_m=0.2)
+    near_village = [spot(52.55, 64.30), spot(52.552, 64.302)]
+    snap = analyze(near_village, [], fixed(snow), atlas, NOW)
+    (fire,) = snap["fires"]
+    assert fire["stopped_by"] == "snow"
+    assert fire["level"] == "none"
+    assert all(t["level"] == "near" for t in fire["threats"])
+
+
+def test_missing_weather_gives_no_cone(atlas):
+    snap = analyze([spot(48.0, 70.0)], [], lambda pts: [[] for _ in pts], atlas, NOW)
+    (fire,) = snap["fires"]
+    assert fire["cones"] == [] and fire["level"] == "none"
+
+
+def test_curing_from_month(atlas):
+    assert analyze([], [], fixed(HOT), atlas, NOW)["curing"] == 95

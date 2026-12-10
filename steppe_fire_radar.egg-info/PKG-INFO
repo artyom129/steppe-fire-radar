@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: steppe-fire-radar
+Version: 1.0.0
+Summary: Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk
+Author: Koncha Artyom
+License-Expression: MIT
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: fastapi==0.168.1
+Requires-Dist: uvicorn==0.57.0
+Requires-Dist: httpx2==2.18.1
+Requires-Dist: pydantic==2.14.4
+Requires-Dist: shapely==2.2.0
+Provides-Extra: dev
+Requires-Dist: pytest==9.2.0; extra == "dev"
+Requires-Dist: ruff==0.17.7; extra == "dev"
+Dynamic: license-file

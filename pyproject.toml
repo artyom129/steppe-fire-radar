@@ -1,0 +1,43 @@
+[project]
+name = "steppe-fire-radar"
+version = "1.0.0"
+description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Koncha Artyom" }]
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.168.1",
+  "uvicorn==0.57.0",
+  "httpx2==2.18.1",
+  "pydantic==2.14.4",
+  "shapely==2.2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "ruff==0.17.7"]
+
+[build-system]
+requires = ["setuptools>=84"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["steppe_fire_radar", "steppe_fire_radar.static"]
+
+[tool.setuptools.package-data]
+steppe_fire_radar = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+"steppe_fire_radar/spread.py" = ["SIM108"]
