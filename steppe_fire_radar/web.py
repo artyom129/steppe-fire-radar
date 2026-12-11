@@ -31,6 +31,7 @@ class Settings:
     live: bool = field(default_factory=lambda: os.environ.get("SFR_LIVE", "1") != "0")
     refresh_minutes: float = field(default_factory=lambda: float(os.environ.get("SFR_REFRESH_MINUTES", "15")))
     telegram_token: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_TOKEN", ""))
+    telegram_api: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_API", "https://api.telegram.org"))
     telegram_bot: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_BOT", ""))
     public_url: str = field(default_factory=lambda: os.environ.get("SFR_PUBLIC_URL", "http://127.0.0.1:8000"))
 
@@ -42,7 +43,13 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     state = {"last_error": None, "last_attempt": None}
     history = service.HistoryCache()
     bot = (
-        Bot(TelegramAPI(settings.telegram_token), BotStore(settings.db_path), atlas, store.latest, settings.public_url)
+        Bot(
+            TelegramAPI(settings.telegram_token, base_url=settings.telegram_api),
+            BotStore(settings.db_path),
+            atlas,
+            store.latest,
+            settings.public_url,
+        )
         if settings.telegram_token
         else None
     )
@@ -86,7 +93,8 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     async def headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # OSM tile servers block browser requests that carry no Referer
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
         return response
 

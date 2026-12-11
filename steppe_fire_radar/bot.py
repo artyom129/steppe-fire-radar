@@ -256,8 +256,11 @@ class TelegramError(RuntimeError):
 
 
 class TelegramAPI:
-    def __init__(self, token: str, client: httpx.Client | None = None) -> None:
-        self.base = f"https://api.telegram.org/bot{token}/"
+    def __init__(
+        self, token: str, client: httpx.Client | None = None, base_url: str = "https://api.telegram.org"
+    ) -> None:
+        # base_url can point at a self-hosted telegram-bot-api server
+        self.base = f"{base_url.rstrip('/')}/bot{token}/"
         self.client = client or httpx.Client(timeout=httpx.Timeout(70, connect=15))
 
     def call(self, method: str, **params):
