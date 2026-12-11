@@ -5,7 +5,13 @@ const LOCALES = { kk: "kk-KZ", ru: "ru-RU", en: "en-GB" };
 
 const T = {
   ru: {
-    fire: "огонь", title: "Радар степных пожаров", live: "Сейчас", demo: "Демо", atRisk: "Сёла под угрозой", fires: "Пожары",
+    fire: "огонь", title: "Радар степных пожаров",
+    checkMe: "Проверить моё место", tgAlerts: "Оповещения в Telegram", locating: "Определяю место…",
+    noGeo: "Браузер не дал геопозицию. Разрешите доступ к местоположению или напишите село боту в Telegram.",
+    mineSafe: "В 50 км от вас пожаров нет.",
+    mineEta: (at, d) => `Огонь может дойти до вас к ${at}. Пожар в ${d} км.`,
+    mineNear: (d) => `Пожар в ${d} км от вас. Прогноз на 3 часа сюда не доходит.`,
+    mineFar: (d) => `Ближайший пожар в ${d} км, прогноз сюда не доходит.`, live: "Сейчас", demo: "Демо", atRisk: "Сёла под угрозой", fires: "Пожары",
     disclaimer: "Оценка по спутникам и модели, не замена МЧС. Видите огонь — звоните 112.", sources: "Данные:",
     updated: (t) => `Обновлено в ${t}`, loading: "Загружаю спутниковые данные…",
     warming: "Первая загрузка со спутников ещё идёт. Обновлю страницу сама через минуту.",
@@ -32,7 +38,13 @@ const T = {
     wind: (v) => `ветер ${v}`, temp: (t) => `${t}°`, rh: (r) => `влажн. ${r}%`,
   },
   kk: {
-    fire: "өрт", title: "Дала өрті радары", live: "Қазір", demo: "Демо", atRisk: "Қауіп төнген елді мекендер", fires: "Өрттер",
+    fire: "өрт", title: "Дала өрті радары",
+    checkMe: "Менің орнымды тексеру", tgAlerts: "Telegram-дағы ескертулер", locating: "Орныңызды анықтап жатырмын…",
+    noGeo: "Браузер геолокацияны бермеді. Орынға рұқсат беріңіз немесе ауылдың атын Telegram-ботқа жазыңыз.",
+    mineSafe: "Сізден 50 км ішінде өрт жоқ.",
+    mineEta: (at, d) => `Өрт сізге ${at} дейін жетуі мүмкін. Өрт ${d} км жерде.`,
+    mineNear: (d) => `Өрт сізден ${d} км жерде. 3 сағаттық болжам мұнда жетпейді.`,
+    mineFar: (d) => `Ең жақын өрт ${d} км жерде, болжам мұнда жетпейді.`, live: "Қазір", demo: "Демо", atRisk: "Қауіп төнген елді мекендер", fires: "Өрттер",
     disclaimer: "Спутник пен модель бойынша бағалау, ТЖМ-ді алмастырмайды. Өрт көрсеңіз — 112-ге қоңырау шалыңыз.", sources: "Деректер:",
     updated: (t) => `${t} жаңартылды`, loading: "Спутник деректері жүктелуде…",
     warming: "Спутниктен алғашқы жүктеу әлі жүріп жатыр. Бет бір минуттан кейін өзі жаңарады.",
@@ -59,7 +71,13 @@ const T = {
     wind: (v) => `жел ${v}`, temp: (t) => `${t}°`, rh: (r) => `ылғ. ${r}%`,
   },
   en: {
-    fire: "fire", title: "Steppe Fire Radar", live: "Now", demo: "Demo", atRisk: "Villages at risk", fires: "Fires",
+    fire: "fire", title: "Steppe Fire Radar",
+    checkMe: "Check my location", tgAlerts: "Alerts in Telegram", locating: "Finding your location…",
+    noGeo: "The browser did not share a location. Allow location access, or send your village name to the Telegram bot.",
+    mineSafe: "No fires within 50 km of you.",
+    mineEta: (at, d) => `Fire may reach you by ${at}. It is ${d} km away.`,
+    mineNear: (d) => `Fire ${d} km from you. The 3-hour forecast does not reach you.`,
+    mineFar: (d) => `The nearest fire is ${d} km away; the forecast does not reach you.`, live: "Now", demo: "Demo", atRisk: "Villages at risk", fires: "Fires",
     disclaimer: "An estimate from satellites and a model, not a replacement for emergency services. If you see fire, call 112.", sources: "Data:",
     updated: (t) => `Updated at ${t}`, loading: "Loading satellite data…",
     warming: "The first satellite download is still running. The page will refresh itself in a minute.",
@@ -337,7 +355,43 @@ function applyStatic() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = L10n[el.dataset.i18n]; });
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
-  document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.source === state.source)));
+  let meMarker = null;
+async function checkMe() {
+  const out = $("#mine-result"), L10n = t();
+  out.hidden = false;
+  out.className = "mine-result";
+  out.textContent = L10n.locating;
+  if (!("geolocation" in navigator)) { out.textContent = L10n.noGeo; return; }
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude: lat, longitude: lon } = pos.coords;
+    if (meMarker) meMarker.remove();
+    meMarker = L.circleMarker([lat, lon], { pane: "timeLabels", radius: 8, color: "#fff", weight: 3, fillColor: "#1f5fbf", fillOpacity: 1 }).addTo(map);
+    try {
+      const r = await fetch(`/api/check?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&source=${state.source}`);
+      if (!r.ok) throw new Error(r.status);
+      const res = await r.json();
+      const top = res.fires[0];
+      const words = t();
+      if (!top) out.textContent = words.mineSafe;
+      else if (top.eta_at) out.textContent = words.mineEta(clock(top.eta_at), num(top.distance_km));
+      else if (top.level === "near") out.textContent = words.mineNear(num(top.distance_km));
+      else out.textContent = words.mineFar(num(top.distance_km));
+      out.classList.add(top ? top.level : "none");
+      map.flyTo([lat, lon], top ? 12 : 8, { duration: 0.8 });
+    } catch {
+      out.textContent = t().failed;
+    }
+  }, () => { out.textContent = t().noGeo; }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+}
+$("#check-me").addEventListener("click", checkMe);
+fetch("/api/config").then((r) => r.json()).then((c) => {
+  if (!c.telegram_bot) return;
+  const a = $("#tg-link");
+  a.href = `https://t.me/${encodeURIComponent(c.telegram_bot)}`;
+  a.hidden = false;
+}).catch(() => {});
+
+document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.source === state.source)));
   document.title = L10n.title;
 }
 

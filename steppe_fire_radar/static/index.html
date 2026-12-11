@@ -41,6 +41,14 @@
 
       <section class="summary" id="summary" aria-live="polite"></section>
 
+      <section class="mine" id="mine">
+        <div class="mine-actions">
+          <button class="btn ghost" id="check-me" data-i18n="checkMe">Проверить моё место</button>
+          <a class="btn tg" id="tg-link" href="#" target="_blank" rel="noopener" hidden data-i18n="tgAlerts">Оповещения в Telegram</a>
+        </div>
+        <p class="mine-result" id="mine-result" aria-live="polite" hidden></p>
+      </section>
+
       <section id="list-view">
         <h2 class="section-title" data-i18n="atRisk">Сёла под угрозой</h2>
         <ol class="villages" id="villages"></ol>

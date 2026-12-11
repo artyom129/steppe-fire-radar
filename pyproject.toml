@@ -1,6 +1,6 @@
 [project]
 name = "steppe-fire-radar"
-version = "1.0.0"
+version = "2.0.0"
 description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
 readme = "README.md"
 license = "MIT"
@@ -41,3 +41,4 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
 "steppe_fire_radar/spread.py" = ["SIM108"]
+"steppe_fire_radar/bot.py" = ["E501"]

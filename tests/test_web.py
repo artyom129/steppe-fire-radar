@@ -41,3 +41,27 @@ def test_geo_and_health(client):
     assert client.get("/api/border").json()["type"] == "Feature"
     h = client.get("/api/health").json()
     assert h["status"] == "ok" and h["live_enabled"] is False
+
+
+def test_check_point_api(client):
+    r = client.get("/api/check", params={"lat": 52.55, "lon": 64.31, "source": "demo"}).json()
+    assert r["level"] == "critical"
+    assert r["fires"][0]["eta_hours"] == 1
+    calm = client.get("/api/check", params={"lat": 43.25, "lon": 76.9, "source": "demo"}).json()
+    assert calm == {**calm, "level": "none", "fires": []}
+    assert client.get("/api/check", params={"lat": 10, "lon": 70}).status_code == 422
+
+
+def test_config_without_bot(client):
+    assert client.get("/api/config").json()["telegram_bot"] is None
+
+
+def test_config_with_bot_name(tmp_path, atlas):
+    settings = Settings(
+        db_path=str(tmp_path / "b.db"), live=False, telegram_token="1:x", telegram_bot="@steppe_radar_bot"
+    )
+    app = create_app(settings, atlas)
+    app.state.bot.run_forever = lambda: None  # no network in tests
+    with TestClient(app) as c:
+        assert c.get("/api/config").json()["telegram_bot"] == "steppe_radar_bot"
+        assert c.get("/api/health").json()["telegram_bot"] is True

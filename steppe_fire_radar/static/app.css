@@ -74,6 +74,15 @@ h1, h2, h3, p { margin: 0; }
 .btn.ghost { background: none; color: var(--ink); }
 
 .section-title { font-size: var(--fs-1); font-weight: 700; margin: 6px 0 8px; }
+.mine { display: grid; gap: 10px; }
+.mine-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { text-decoration: none; display: inline-flex; align-items: center; font-size: var(--fs-0); }
+.btn.tg { background: #2a6f97; border-color: #2a6f97; color: #fff; }
+.mine-result { font-size: var(--fs-0); padding: 10px 12px; border-left: 3px solid var(--rule); background: #f6f7f1; }
+.mine-result.critical { border-color: var(--h1); font-weight: 600; }
+.mine-result.high { border-color: var(--h2); font-weight: 600; }
+.mine-result.watch { border-color: var(--h3); }
+.mine-result.near { border-color: var(--near); }
 #list-view { display: grid; gap: 4px; }
 
 /* villages, sorted by arrival time */

@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
+import threading
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -15,6 +17,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, service
+from .alerts import check_point
+from .bot import Bot, BotStore, TelegramAPI
 from .places import Atlas
 
 log = logging.getLogger("steppe_fire_radar")
@@ -26,6 +30,9 @@ class Settings:
     db_path: str = field(default_factory=lambda: os.environ.get("SFR_DB", "radar.db"))
     live: bool = field(default_factory=lambda: os.environ.get("SFR_LIVE", "1") != "0")
     refresh_minutes: float = field(default_factory=lambda: float(os.environ.get("SFR_REFRESH_MINUTES", "15")))
+    telegram_token: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_TOKEN", ""))
+    telegram_bot: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_BOT", ""))
+    public_url: str = field(default_factory=lambda: os.environ.get("SFR_PUBLIC_URL", "http://127.0.0.1:8000"))
 
 
 def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> FastAPI:
@@ -34,13 +41,21 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     store = service.Store(settings.db_path)
     state = {"last_error": None, "last_attempt": None}
     history = service.HistoryCache()
+    bot = (
+        Bot(TelegramAPI(settings.telegram_token), BotStore(settings.db_path), atlas, store.latest, settings.public_url)
+        if settings.telegram_token
+        else None
+    )
 
     def refresh_once() -> None:
         state["last_attempt"] = datetime.now(UTC).isoformat()
         try:
             with service.http_client() as client:
-                store.save(service.live_snapshot(atlas, client, history=history))
+                snap = service.live_snapshot(atlas, client, history=history)
+            store.save(snap)
             state["last_error"] = None
+            if bot:
+                state["alerts_sent"] = state.get("alerts_sent", 0) + bot.dispatch(snap)
         except Exception as exc:  # keep serving the previous snapshot
             state["last_error"] = exc.__class__.__name__
             log.exception("live refresh failed")
@@ -54,13 +69,18 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     async def lifespan(app: FastAPI):
         store.save(service.demo_snapshot(atlas))
         task = asyncio.create_task(refresher()) if settings.live else None
+        if bot:
+            threading.Thread(target=bot.run_forever, name="telegram-bot", daemon=True).start()
         yield
         if task:
             task.cancel()
+        if bot:
+            bot.stop()
 
     app = FastAPI(title="Steppe Fire Radar", version=__version__, lifespan=lifespan)
     app.state.store = store
     app.state.refresh_once = refresh_once
+    app.state.bot = bot
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -91,6 +111,28 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
                 return fire
         raise HTTPException(404, detail="No fire with this id in the latest snapshot.")
 
+    @app.get("/api/check")
+    def check(
+        lat: float = Query(..., ge=35, le=60),
+        lon: float = Query(..., ge=40, le=95),
+        source: str = Query("live", pattern="^(live|demo)$"),
+    ) -> dict:
+        """Is fire heading for this point? Every wildfire within 50 km, most dangerous first."""
+        snap = snapshot(source)
+        fires = [s.to_dict() for s in check_point(snap, lat, lon)]
+        return {
+            "generated_at": snap["generated_at"],
+            "source": source,
+            "level": fires[0]["level"] if fires else "none",
+            "fires": fires,
+        }
+
+    @app.get("/api/config")
+    def config() -> dict:
+        name = (settings.telegram_bot or "").lstrip("@")
+        username = name if re.fullmatch(r"[A-Za-z0-9_]{5,32}", name) else None
+        return {"version": __version__, "telegram_bot": username if bot else None}
+
     @app.get("/api/regions")
     def regions() -> JSONResponse:
         return JSONResponse(atlas.regions_geojson, headers={"Cache-Control": "public, max-age=86400"})
@@ -109,6 +151,8 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
             "live_generated_at": live["generated_at"] if live else None,
             "last_attempt": state["last_attempt"],
             "last_error": state["last_error"],
+            "telegram_bot": bool(bot),
+            "alerts_sent": state.get("alerts_sent", 0),
         }
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
