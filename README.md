@@ -12,7 +12,7 @@
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
 
-<img src="docs/screenshots/fire.png" alt="A steppe fire in Abay region with its 1, 2 and 3 hour spread zones and the villages inside them" width="100%">
+<img src="docs/screenshots/fire.png" alt="A steppe fire in Abay region with its 1, 3, 6 and 12 hour spread zones and the villages inside them" width="100%">
 
 </div>
 
@@ -43,7 +43,7 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 - One message per fire and level: a new one only if the danger grows
 - A place added while fire is already heading there gets a warning straight away
 - `/status` for fires within 50 km, `/demo` for a sample alert, `/stop` deletes everything the bot stored
-- On the site: “Check my location” answers from the browser's location; a link to the bot when one is configured
+- On the site: "Check my location" answers from the browser's location, and a link to the bot appears when one is configured
 - New endpoint `GET /api/check?lat=&lon=` for any point
 
 </details>
@@ -79,9 +79,9 @@ flowchart LR
     V --> TG["Telegram alerts"]
 ```
 
-**The fire model.** Head fire speed comes from Cheney, Gould and Catchpole (1998), *Prediction of fire spread in grasslands*, for natural undisturbed pasture: a power function of the 10 m wind above 5 km/h, a linear one below it. Dead grass moisture follows McArthur (1966) from temperature and humidity; grass dryness (curing) uses the Cruz et al. (2015) function. The fire shape is an ellipse whose length-to-breadth ratio grows with wind (Taylor 1997), with the ignition point at the rear focus. Each hour uses that hour's weather, and the zone is grown from the whole fire front, not just its centre.
+Head fire speed comes from Cheney, Gould and Catchpole (1998), *Prediction of fire spread in grasslands*, for natural undisturbed pasture: a power function of the 10 m wind above 5 km/h, a linear one below it. Dead grass moisture follows McArthur (1966) from temperature and humidity; grass dryness (curing) uses the Cruz et al. (2015) function. The fire shape is an ellipse whose length-to-breadth ratio grows with wind (Taylor 1997), with the ignition point at the rear focus. Each hour uses that hour's weather, and the zone grows from the whole fire front.
 
-**Curing by month.** Last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
+Grass dryness (curing) is set by month. Last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
 ## Does it work? The 2023 fire, replayed
 
@@ -89,19 +89,19 @@ On 8 June 2023 a fire started in the Semey Ormany reserve in Abay region. It bur
 
 | Zones | Grass dryness | Warned in advance | Median lead | False alarms |
 |---|---|---|---|---|
-| +1/+2/+3 h (v2.0) | by month | 0 of 9 | — | 3 |
-| +1/+2/+3 h | fully dry | 0 of 9 | — | 10 |
-| +1/+3/+6/+12 h (v2.1) | by month | 0 of 9 | — | 12 |
+| +1/+2/+3 h (v2.0) | by month | 0 of 9 | none | 3 |
+| +1/+2/+3 h | fully dry | 0 of 9 | none | 10 |
+| +1/+3/+6/+12 h (v2.1) | by month | 0 of 9 | none | 12 |
 | +1/+3/+6/+12 h | fully dry | **3 of 9** | **14.7 h** | 60 |
 
 <img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with fully dry grass the 12-hour zone covers Uspenka and Baryshovka 14.7 hours before the fire arrived" width="100%">
 
-What it showed:
+What the replay showed:
 
-- **The forecast has to reach the next pass.** VIIRS images this area in the morning and again about 11 hours later. With a 3-hour horizon no village could be warned, whatever the model said.
-- **Direction was right, distance was short.** At the 14:34 pass the model sent the fire east, where it went. With June dryness taken from the calendar it covered 11 km in 12 hours; the fire covered about 21 km. In a hot drought (35 °C, 17 % humidity) the forest floor was drier than the calendar assumes.
-- **With fully dry fuel** Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay. The price is many more false alarms, because the zones also widen around small fires that burned out.
-- **3 of 9 villages could not be warned by any satellite system:** the first hotspot anywhere near them was already at the village.
+- VIIRS images this area in the morning and again about 11 hours later, so the forecast has to reach the next pass. With a 3-hour horizon no village could be warned, whatever the model said.
+- At the 14:34 pass the model sent the fire east, and east is where it went. The distance came out short: with June dryness taken from the calendar the zone covered 11 km in 12 hours, while the fire covered about 21 km. In that hot drought (35 °C, 17 % humidity) the forest floor was drier than the calendar assumes.
+- With fully dry fuel, Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay. That setting also brings many more false alarms, because the zones widen around small fires that later burned out.
+- For 3 of the 9 villages the first hotspot anywhere near them was already at the village, so no satellite system could have warned them.
 
 The default stays at dryness by month, so the model is not tuned to this one fire. Reading grass dryness from satellite greenness is the next step (v2.2).
 
