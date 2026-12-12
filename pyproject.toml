@@ -1,6 +1,6 @@
 [project]
 name = "steppe-fire-radar"
-version = "2.0.0"
+version = "2.1.0"
 description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
 readme = "README.md"
 license = "MIT"

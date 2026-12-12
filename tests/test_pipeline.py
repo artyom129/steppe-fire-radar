@@ -22,10 +22,13 @@ def test_demo_known_answer(atlas):
     assert top["threats"][0]["name_ru"] == "Миалы"
     assert top["threats"][0]["eta_hours"] == 1
     abay = next(f for f in snap["fires"] if f["region"] and f["region"]["iso"] == "KZ-10")
-    assert {t["name_ru"] for t in abay["threats"] if t["level"] == "watch"} == {
-        "Разъезд Номер Двадцать Два",
-        "Старый Майлино",
-    }
+    by_level = {}
+    for t in abay["threats"]:
+        by_level.setdefault(t["level"], set()).add(t["name_ru"])
+    assert by_level["high"] == {"Разъезд Номер Двадцать Два"}
+    assert {"Аягоз", "Старый Майлино"} <= by_level["watch"]
+    assert [c["hour"] for c in abay["cones"]] == [1, 3, 6, 12]
+    assert len(abay["steps"]) == 12
     assert all(len(c["ring"]) > 10 for c in abay["cones"])
     assert snap["fires"][-1]["level"] == "industrial"
 

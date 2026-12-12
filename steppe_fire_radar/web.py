@@ -13,10 +13,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, service
+from . import __version__, replay, service
 from .alerts import check_point
 from .bot import Bot, BotStore, TelegramAPI
 from .places import Atlas
@@ -34,6 +35,7 @@ class Settings:
     telegram_api: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_API", "https://api.telegram.org"))
     telegram_bot: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_BOT", ""))
     public_url: str = field(default_factory=lambda: os.environ.get("SFR_PUBLIC_URL", "http://127.0.0.1:8000"))
+    replay: bool = field(default_factory=lambda: os.environ.get("SFR_REPLAY", "1") != "0")
 
 
 def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> FastAPI:
@@ -78,6 +80,8 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
         task = asyncio.create_task(refresher()) if settings.live else None
         if bot:
             threading.Thread(target=bot.run_forever, name="telegram-bot", daemon=True).start()
+        if settings.replay:
+            threading.Thread(target=replay.report, args=(atlas,), name="replay", daemon=True).start()
         yield
         if task:
             task.cancel()
@@ -88,6 +92,7 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     app.state.store = store
     app.state.refresh_once = refresh_once
     app.state.bot = bot
+    app.add_middleware(GZipMiddleware, minimum_size=2048)
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -140,6 +145,14 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
         name = (settings.telegram_bot or "").lstrip("@")
         username = name if re.fullmatch(r"[A-Za-z0-9_]{5,32}", name) else None
         return {"version": __version__, "telegram_bot": username if bot else None}
+
+    @app.get("/api/replay")
+    def get_replay() -> JSONResponse:
+        if not settings.replay:
+            raise HTTPException(404, detail="Replay is turned off on this server.")
+        if replay.report.cache_info().currsize == 0:
+            raise HTTPException(503, detail="The replay is still being computed. Try again in a minute.")
+        return JSONResponse(replay.report(atlas), headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/api/regions")
     def regions() -> JSONResponse:

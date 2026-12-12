@@ -16,8 +16,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import numpy as np
+import shapely
 from shapely.geometry import MultiPoint, Polygon
-from shapely.ops import unary_union
 
 from .geo import bearing_vector
 
@@ -128,17 +129,18 @@ def ellipse(head_km: float, bearing_deg: float, lbr: float, n: int = 48) -> Poly
     return Polygon(pts)
 
 
-def cones(front_xy: list[tuple[float, float]], steps: list[Step], min_km: float = 0.2) -> list[Polygon]:
-    """Cumulative spread zones after each hour, grown from the fire front.
+def cones(
+    front_xy: list[tuple[float, float]], steps: list[Step], min_km: float = 0.2, keep: set[int] | None = None
+) -> list[Polygon]:
+    """Cumulative spread zones after each hour (or only the hours in `keep`), grown from the fire front.
 
     Each hour uses its own wind: the head distance accumulates, the direction is the
     rate-weighted mean of the hourly spread bearings, the shape uses the mean wind.
-    The convex hull of the front plus an ellipse at each hull vertex equals the
-    Minkowski sum of the (convex) front with the ellipse.
+    The front's convex hull plus an ellipse at each hull vertex is the Minkowski sum of the
+    (convex) front with the ellipse, and its convex hull is the hull of all their vertices.
     """
-    hull = MultiPoint(front_xy).convex_hull
-    vertices = list(hull.exterior.coords) if isinstance(hull, Polygon) else list(MultiPoint(front_xy).geoms)
-    vertices = [(p[0], p[1]) if isinstance(p, tuple) else (p.x, p.y) for p in vertices]
+    hull = MultiPoint(front_xy).convex_hull.buffer(0.05, quad_segs=2)
+    vertices = np.asarray(hull.exterior.coords)
     out = []
     dist = vx = vy = wind_sum = 0.0
     for i, s in enumerate(steps, start=1):
@@ -147,13 +149,11 @@ def cones(front_xy: list[tuple[float, float]], steps: list[Step], min_km: float 
         vx += ux * s.ros_kmh
         vy += uy * s.ros_kmh
         wind_sum += s.weather.wind_kmh
+        if keep is not None and i not in keep:
+            continue
         bearing = math.degrees(math.atan2(vx, vy)) % 360 if (vx or vy) else s.weather.spread_bearing
-        head = max(dist, min_km)
-        shape = ellipse(head, bearing, length_to_breadth(wind_sum / i))
-        parts = [hull.buffer(0.05)] + [_translate(shape, x, y) for x, y in vertices]
-        out.append(unary_union(parts).convex_hull)
+        shape = ellipse(max(dist, min_km), bearing, length_to_breadth(wind_sum / i), n=36)
+        ring = np.asarray(shape.exterior.coords)
+        points = np.vstack([vertices, (vertices[:, None, :] + ring[None, :, :]).reshape(-1, 2)])
+        out.append(shapely.multipoints(points).convex_hull)
     return out
-
-
-def _translate(poly: Polygon, dx: float, dy: float) -> Polygon:
-    return Polygon([(x + dx, y + dy) for x, y in poly.exterior.coords])

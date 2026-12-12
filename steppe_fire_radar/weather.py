@@ -45,7 +45,7 @@ def fetch(client: httpx.Client, points: list[tuple[float, float]]) -> list[Serie
                 "wind_speed_unit": "kmh",
                 "timezone": "GMT",
                 "past_hours": 48,
-                "forecast_hours": 6,
+                "forecast_hours": 16,
             },
         )
         r.raise_for_status()
@@ -53,7 +53,7 @@ def fetch(client: httpx.Client, points: list[tuple[float, float]]) -> list[Serie
     return out
 
 
-def hours_after(series: Series, start: datetime, count: int = 3) -> list[Weather]:
+def hours_after(series: Series, start: datetime, count: int = 12) -> list[Weather]:
     """Weather for each of the `count` hours following `start` (nearest available hour)."""
     if not series:
         return []

@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="run the web map")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    sub.add_parser("replay", help="score the radar on the June 2023 Abay fire")
     snap = sub.add_parser("snapshot", help="print the current analysis as JSON")
     snap.add_argument("--demo", action="store_true", help="use the built-in synthetic scenario")
     args = parser.parse_args(argv)
@@ -34,6 +35,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     atlas = Atlas()
+    if args.cmd == "replay":
+        from . import replay
+
+        sys.stdout.reconfigure(encoding="utf-8")
+        print("horizons     fuel       reached  warned  median lead  false alarms  first seen at village")
+        for e in replay.report(atlas)["experiments"]:
+            fuel = "month table" if e["curing"] is None else f"cured {e['curing']}%"
+            lead = f"{e['median_lead_hours']} h" if e["median_lead_hours"] is not None else "-"
+            hz = "/".join(map(str, e["horizons"]))
+            counts = f"{e['reached']:>7} {e['warned']:>7} {lead:>12} {e['false_alarm']:>13} {e['unseen']:>22}"
+            print(f"{hz:<12} {fuel:<10} {counts}")
+        return 0
     if args.demo:
         result = service.demo_snapshot(atlas)
     else:

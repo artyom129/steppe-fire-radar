@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .firms import Hotspot
-from .geo import haversine_km
 
 LINK_KM = 1.5  # two VIIRS pixels with a gap
 LINK_HOURS = 24
@@ -82,15 +82,25 @@ def cluster(hotspots: list[Hotspot]) -> list[list[Hotspot]]:
         grid[(int(h.lat // cell), int(h.lon // cell))].append(i)
     dsu = _DSU(len(pts))
     window = timedelta(hours=LINK_HOURS)
+    # equirectangular distance: exact enough at 1.5 km and far cheaper than haversine
+    ky = 111.195
+    link2 = LINK_KM**2
     for i, h in enumerate(pts):
         ci, cj = int(h.lat // cell), int(h.lon // cell)
+        kx = ky * math.cos(math.radians(h.lat))
         for di in (-1, 0, 1):
             for dj in (-1, 0, 1):
                 for j in grid.get((ci + di, cj + dj), ()):
                     if j <= i:
                         continue
                     o = pts[j]
-                    if abs(o.acquired - h.acquired) <= window and haversine_km(h.lat, h.lon, o.lat, o.lon) <= LINK_KM:
+                    dy = (o.lat - h.lat) * ky
+                    dx = (o.lon - h.lon) * kx
+                    if (
+                        dx * dx + dy * dy <= link2
+                        and abs(o.acquired - h.acquired) <= window
+                        and dsu.find(i) != dsu.find(j)
+                    ):
                         dsu.union(i, j)
     groups: dict[int, list[Hotspot]] = defaultdict(list)
     for i, h in enumerate(pts):

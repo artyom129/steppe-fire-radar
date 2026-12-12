@@ -28,6 +28,7 @@
           <div class="seg" role="group" aria-label="Data source">
             <button data-source="live" aria-pressed="true" data-i18n="live">Сейчас</button>
             <button data-source="demo" aria-pressed="false" data-i18n="demo">Демо</button>
+            <button data-source="replay" aria-pressed="false" data-i18n="replay">2023</button>
           </div>
           <div class="seg" role="group" aria-label="Language">
             <button data-lang="kk" aria-pressed="false">Қаз</button>
@@ -58,12 +59,23 @@
 
       <section id="detail-view" hidden></section>
 
+      <section id="replay-view" hidden></section>
+
       <footer class="foot">
         <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь — звоните 112.</p>
         <p class="sources"><span data-i18n="sources">Данные:</span> NASA FIRMS, Open-Meteo, OpenStreetMap, GeoNames</p>
       </footer>
     </aside>
-    <main class="map" id="map" aria-label="Map"></main>
+    <main class="map-wrap">
+      <div class="map" id="map" aria-label="Map"></div>
+      <div class="timeline" id="timeline" hidden>
+        <button class="btn" id="tl-play">Воспроизвести</button>
+        <div class="tl-body">
+          <input type="range" id="tl-slider" min="0" max="0" value="0" aria-label="Satellite pass">
+          <p class="tl-meta"><span id="tl-time" class="tl-time"></span> <span id="tl-pass"></span></p>
+        </div>
+      </div>
+    </main>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="/static/app.js"></script>

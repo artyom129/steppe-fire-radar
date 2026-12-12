@@ -2,12 +2,12 @@
 
 # Steppe Fire Radar
 
-**Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches within three hours.**
+**Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-2.0.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-2.1.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-55%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-61%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
@@ -18,16 +18,28 @@
 
 Every summer and autumn grass fires run across the Kazakh steppe. On open ground a head fire can move at up to 10 m/s in strong wind, and August and September are the worst months. The state has satellite monitoring, but it goes to emergency services. A farmer or a village has no public map that says *the fire is 20 km away and will be at your fence by 18:50*.
 
-Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them into fires, pulls the wind, temperature and humidity at each fire, and runs a published grassland fire model forward three hours. Every village inside the forecast zone gets an arrival time, and anyone who subscribed to it in Telegram gets a message.
+Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them into fires, pulls the wind, temperature and humidity at each fire, and runs a published grassland fire model forward twelve hours, up to the next satellite pass. Every village inside the forecast zone gets an arrival time, and anyone who subscribed to it in Telegram gets a message.
 
 <a id="whats-new"></a>
 ## What's new
 
 <details open>
+<summary><b>v2.1</b>, 15 December 2026: tested on a real fire</summary>
+
+- Replay of the June 2023 Semey Ormany fire, pass by pass, from the FIRMS archive and ERA5 weather of those days, with a play button and a slider on the map
+- A score that uses only satellite observations: which villages the fire reached, which of them a zone covered earlier, and by how many hours
+- Forecast zones now reach +1, +3, +6 and +12 hours: the replay showed that satellites pass about 11 hours apart, so a 3-hour forecast ends long before the next image
+- A switch between grass dryness by month and fully dry grass, with all four model variants side by side
+- `python -m steppe_fire_radar replay` prints the same table in the terminal
+- The replay data is bundled (360 KB); `tools/build_replay.py` rebuilds it by reading only the needed days out of the 5 MB yearly FIRMS files with HTTP range requests
+
+</details>
+
+<details>
 <summary><b>v2.0</b>, 15 December 2026: alerts in Telegram</summary>
 
 - Telegram bot in Kazakh, Russian and English: type a village name or send your location, up to 10 places per person
-- A message when a place enters the +1, +2 or +3 hour zone or fire comes within 10 km, with the arrival time, where the fire is, where it is heading and a link to it on the map
+- A message when a place enters a forecast zone or fire comes within 10 km, with the arrival time, where the fire is, where it is heading and a link to it on the map
 - One message per fire and level: a new one only if the danger grows
 - A place added while fire is already heading there gets a warning straight away
 - `/status` for fires within 50 km, `/demo` for a sample alert, `/stop` deletes everything the bot stored
@@ -60,7 +72,7 @@ flowchart LR
     I -- yes --> X["Industrial, no forecast"]
     I -- no --> W["Open-Meteo<br/>wind, temp, RH, snow"]
     W --> M["CSIRO grassland model<br/>rate of spread per hour"]
-    M --> Z["Ellipse zones<br/>+1 h, +2 h, +3 h"]
+    M --> Z["Ellipse zones<br/>+1, +3, +6, +12 h"]
     G["GeoNames + OSM<br/>13 379 settlements, 20 regions"] --> V
     Z --> V["Villages in each zone<br/>with arrival time"]
     V --> UI["Map and API"]
@@ -71,11 +83,33 @@ flowchart LR
 
 **Curing by month.** Last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
+## Does it work? The 2023 fire, replayed
+
+On 8 June 2023 a fire started in the Semey Ormany reserve in Abay region. It burned 63,333 ha and 14 people died. The radar replays it from the FIRMS archive: at every satellite pass it sees only the hotspots and weather known at that moment, draws its zones, and is then scored against what the satellites saw later. A village counts as reached when a hotspot appears within 1 km of it.
+
+| Zones | Grass dryness | Warned in advance | Median lead | False alarms |
+|---|---|---|---|---|
+| +1/+2/+3 h (v2.0) | by month | 0 of 9 | — | 3 |
+| +1/+2/+3 h | fully dry | 0 of 9 | — | 10 |
+| +1/+3/+6/+12 h (v2.1) | by month | 0 of 9 | — | 12 |
+| +1/+3/+6/+12 h | fully dry | **3 of 9** | **14.7 h** | 60 |
+
+<img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with fully dry grass the 12-hour zone covers Uspenka and Baryshovka 14.7 hours before the fire arrived" width="100%">
+
+What it showed:
+
+- **The forecast has to reach the next pass.** VIIRS images this area in the morning and again about 11 hours later. With a 3-hour horizon no village could be warned, whatever the model said.
+- **Direction was right, distance was short.** At the 14:34 pass the model sent the fire east, where it went. With June dryness taken from the calendar it covered 11 km in 12 hours; the fire covered about 21 km. In a hot drought (35 °C, 17 % humidity) the forest floor was drier than the calendar assumes.
+- **With fully dry fuel** Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay. The price is many more false alarms, because the zones also widen around small fires that burned out.
+- **3 of 9 villages could not be warned by any satellite system:** the first hotspot anywhere near them was already at the village.
+
+The default stays at dryness by month, so the model is not tuned to this one fire. Reading grass dryness from satellite greenness is the next step (v2.2).
+
 ## Telegram alerts
 
 The bot speaks to the Bot API directly (long polling, no framework) and runs inside the same process as the map. A real message from `/demo`:
 
-> 🟡 Fire may reach “Raz”yezd Nomer Dvadtsat’ Dva” by 18:50 (3 h after the satellite pass).
+> 🟠 Fire may reach “Raz”yezd Nomer Dvadtsat’ Dva” by 18:50 (3 h after the satellite pass).
 >
 > Fire in Abay Region: 38 hotspots, 22.7 km to the south-west of you. It is moving north-east at about 9.2 km/h.
 >
@@ -92,7 +126,8 @@ To run your own: create a bot with [@BotFather](https://t.me/BotFather), then st
 <td><img src="docs/screenshots/fire-kk.png" alt="The same fire with the interface in Kazakh"></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/check-me.png" alt="Check my location: fire may reach you by 17:50"></td>
+<td><img src="docs/screenshots/check-me.png" alt="Check my location"></td>
+<td><img src="docs/screenshots/fire.png" alt="Fire card with the four zones"></td>
 </tr>
 </table>
 
@@ -108,7 +143,7 @@ pip install -e ".[dev]"
 python -m steppe_fire_radar serve                   # http://127.0.0.1:8000
 ```
 
-Open `/?source=demo` to see the August demo, or `/?source=demo&lang=kk` for the Kazakh interface. A one-off analysis as JSON:
+Open `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
 
 ```bash
 python -m steppe_fire_radar snapshot          # live
@@ -124,6 +159,8 @@ python -m steppe_fire_radar snapshot --demo
 | `SFR_TELEGRAM_TOKEN` | empty | Bot token from @BotFather; turns the bot on |
 | `SFR_TELEGRAM_BOT` | empty | The bot's username, for the link on the site |
 | `SFR_PUBLIC_URL` | `http://127.0.0.1:8000` | Address used in map links inside alerts |
+| `SFR_TELEGRAM_API` | `https://api.telegram.org` | Bot API address, for a self-hosted `telegram-bot-api` server |
+| `SFR_REPLAY` | `1` | `0` skips computing the 2023 replay at start-up |
 
 ## API
 
@@ -133,6 +170,7 @@ python -m steppe_fire_radar snapshot --demo
 | `GET /api/fires/{id}` | One fire |
 | `GET /api/check?lat=&lon=` | Wildfires within 50 km of a point, the most dangerous first, with arrival time if the point is in a zone |
 | `GET /api/config` | Version and the bot's username |
+| `GET /api/replay` | The 2023 replay: hotspots, every pass with its zones, scores and the model variants |
 | `GET /api/regions` | The 20 regions as GeoJSON |
 | `GET /api/border` | Kazakhstan's border |
 | `GET /api/health` | Version and the time of the last live download |
@@ -146,7 +184,7 @@ python -m steppe_fire_radar snapshot --demo
 | [GeoNames](https://www.geonames.org/) | Settlements with Kazakh and Russian names | CC BY 4.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions, basemap | ODbL |
 
-`tools/build_data.py` rebuilds the bundled settlements and regions from these sources.
+`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather).
 
 ## Limits
 
@@ -157,7 +195,7 @@ The radar is an estimate. Satellites pass a few times a day and FIRMS publishes 
 One release a day:
 
 - ~~Telegram alerts~~ done in v2.0
-- **v2.1** Replay of the 2023 Abay region fire: how many hours of warning the radar would have given
+- ~~Replay of the 2023 fire~~ done in v2.1
 - **v2.2** Better spread: land cover, fire breaks, satellite greenness instead of curing by month
 - **v2.3** Season statistics and a time-lapse on the map
 - **v2.4** Installable web app with offline map

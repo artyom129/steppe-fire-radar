@@ -54,5 +54,17 @@ def weather_lookup(points):
     for lat, lon, _t in points:
         nearest = min(SCENARIO, key=lambda s: (s[1] - lat) ** 2 + (s[2] - lon) ** 2)
         w = nearest[5]
-        out.append([w, Weather(w.temp_c + 0.5, w.rh - 1, w.wind_kmh + 2, w.wind_from_deg + 5), w])
+        # afternoon heat, then the wind eases and the air gets moister towards the evening
+        hours = []
+        for k in range(12):
+            ease = max(0.0, (k - 4) / 8)
+            hours.append(
+                Weather(
+                    w.temp_c - 6 * ease,
+                    min(90, w.rh + 25 * ease),
+                    w.wind_kmh * (1 - 0.4 * ease),
+                    w.wind_from_deg + 3 * k,
+                )
+            )
+        out.append(hours)
     return out

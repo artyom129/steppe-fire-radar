@@ -14,11 +14,15 @@ from .geo import LocalFrame
 from .places import Atlas
 from .spread import MONTHLY_CURING, SNOW_STOP_M, Weather, cones, hourly_steps
 
-HORIZON_HOURS = 3
+# Zones are drawn at these hours. VIIRS passes over Kazakhstan come in a morning and a night
+# cluster about 11 hours apart, so the forecast has to reach the next pass: hence 12 hours.
+HORIZONS = (1, 3, 6, 12)
+HORIZON_HOURS = HORIZONS[-1]
+ZONE_LEVELS = ("critical", "high", "watch", "later")
 ACTIVE_HOURS = 24
 NEAR_KM = 10.0
 BORDER_MARGIN_DEG = 0.2
-LEVELS = ["critical", "high", "watch", "near"]
+LEVELS = [*ZONE_LEVELS, "near"]
 LEVEL_RANK = {name: i for i, name in enumerate(LEVELS)} | {"none": 9, "industrial": 10}
 
 WeatherLookup = Callable[[list[tuple[float, float, datetime]]], list[list[Weather]]]
@@ -26,13 +30,13 @@ WeatherLookup = Callable[[list[tuple[float, float, datetime]]], list[list[Weathe
 
 def _ring_latlon(frame: LocalFrame, poly: Polygon) -> list[list[float]]:
     out = []
-    for x, y in poly.exterior.coords:
+    for x, y in poly.simplify(0.05).exterior.coords:  # 50 m is far below the model's precision
         lat, lon = frame.to_latlon(x, y)
-        out.append([round(lon, 5), round(lat, 5)])
+        out.append([round(lon, 4), round(lat, 4)])
     return out
 
 
-def _threats(fire: Fire, frame: LocalFrame, zones: list[Polygon], atlas: Atlas) -> list[dict]:
+def _threats(fire: Fire, frame: LocalFrame, zones: list[Polygon], atlas: Atlas, horizons=HORIZONS) -> list[dict]:
     outer = zones[-1].buffer(NEAR_KM)
     minx, miny, maxx, maxy = outer.bounds
     south, west = frame.to_latlon(minx, miny)
@@ -42,9 +46,9 @@ def _threats(fire: Fire, frame: LocalFrame, zones: list[Polygon], atlas: Atlas) 
     for s in atlas.settlements_in_bbox(south, west, north, east):
         pt = Point(frame.to_xy(s.lat, s.lon))
         level, eta = None, None
-        for hour, zone in enumerate(zones, start=1):
+        for level_name, hour, zone in zip(ZONE_LEVELS, horizons, zones, strict=False):
             if zone.covers(pt):
-                level, eta = LEVELS[min(hour - 1, 2)], hour
+                level, eta = level_name, hour
                 break
         if level is None and zones[-1].distance(pt) <= NEAR_KM:
             level = "near"
@@ -71,6 +75,7 @@ def analyze(
     source: str = "live",
     curing: float | None = None,
     notes: list[str] | None = None,
+    horizons: tuple[int, ...] = HORIZONS,
 ) -> dict:
     border = atlas._border.context.buffer(BORDER_MARGIN_DEG)
     usable = [
@@ -109,12 +114,14 @@ def analyze(
             "stopped_by": None,
         }
         if not fire.industrial:
-            weather = series[wildfires.index(fire)] if series else []
+            weather = list(series[wildfires.index(fire)]) if series else []
             if weather:
+                # beyond the forecast we have, keep the last known hour (persistence)
+                weather += [weather[-1]] * (horizons[-1] - len(weather))
                 frame = LocalFrame(lat, lon)
-                steps = hourly_steps(weather, cure)
-                zones = cones([frame.to_xy(h.lat, h.lon) for h in fire.front], steps)
-                threats = _threats(fire, frame, zones, atlas)
+                steps = hourly_steps(weather[: horizons[-1]], cure)
+                zones = cones([frame.to_xy(h.lat, h.lon) for h in fire.front], steps, keep=set(horizons))
+                threats = _threats(fire, frame, zones, atlas, horizons)
                 item["steps"] = [
                     {
                         "hour": s.hour,
@@ -126,8 +133,8 @@ def analyze(
                     for s in steps
                 ]
                 item["cones"] = [
-                    {"hour": i, "at": (fire.last_seen + timedelta(hours=i)).isoformat(), "ring": _ring_latlon(frame, z)}
-                    for i, z in enumerate(zones, start=1)
+                    {"hour": h, "at": (fire.last_seen + timedelta(hours=h)).isoformat(), "ring": _ring_latlon(frame, z)}
+                    for h, z in zip(horizons, zones, strict=True)
                 ]
                 stopped = all(s.ros_kmh == 0 for s in steps)
                 if stopped:
@@ -144,7 +151,8 @@ def analyze(
         "source": source,
         "generated_at": now.isoformat(),
         "curing": cure,
-        "horizon_hours": HORIZON_HOURS,
+        "horizon_hours": horizons[-1],
+        "horizons": list(horizons),
         "fires": out,
         "stats": {
             "fires": sum(1 for f in out if not f["industrial"]),

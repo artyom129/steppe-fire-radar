@@ -47,7 +47,7 @@ TEXT = {
         "no_data": "Свежих спутниковых данных пока нет. Попробуйте через несколько минут.",
         "help": "/list — мои места\n/status — что происходит рядом\n/demo — пример оповещения\n/lang — язык\n/stop — удалить всё\n\nЧтобы добавить место, напишите название села или отправьте геопозицию.",
         "alert_eta": "{icon} Огонь может дойти до «{name}» к {at} (через {h} ч после снимка спутника).",
-        "alert_near": "Пожар в {d} км от «{name}». Прогноз на 3 часа сюда не доходит, но огонь рядом.",
+        "alert_near": "Пожар в {d} км от «{name}». Прогноз на 12 часов сюда не доходит, но огонь рядом.",
         "alert_body": "Пожар {region}: {n}, в {d} км {side} от вас. Огонь идёт на {heading}, около {ros} км/ч.",
         "alert_body_still": "Пожар {region}: {n}, в {d} км {side} от вас.",
         "alert_tail": "Карта: {url}\nЕсли видите огонь или дым — звоните 112.",
@@ -78,7 +78,7 @@ TEXT = {
         "no_data": "Спутниктің жаңа деректері әлі жоқ. Бірнеше минуттан кейін қайталаңыз.",
         "help": "/list — менің орындарым\n/status — маңайда не болып жатыр\n/demo — ескерту үлгісі\n/lang — тіл\n/stop — бәрін өшіру\n\nОрын қосу үшін ауылдың атын жазыңыз немесе геолокацияны жіберіңіз.",
         "alert_eta": "{icon} Өрт «{name}» ауылына {at} дейін жетуі мүмкін (спутник суретінен {h} сағаттан кейін).",
-        "alert_near": "Өрт «{name}» жерінен {d} км қашықтықта. 3 сағаттық болжам мұнда жетпейді, бірақ өрт жақын.",
+        "alert_near": "Өрт «{name}» жерінен {d} км қашықтықта. 12 сағаттық болжам мұнда жетпейді, бірақ өрт жақын.",
         "alert_body": "Өрт {region}: {n}, сізден {d} км, {side}. Өрт {heading} жаққа қарай, шамамен {ros} км/сағ жылдамдықпен жүріп барады.",
         "alert_body_still": "Өрт {region}: {n}, сізден {d} км, {side}.",
         "alert_tail": "Карта: {url}\nӨрт не түтін көрсеңіз — 112-ге қоңырау шалыңыз.",
@@ -109,7 +109,7 @@ TEXT = {
         "no_data": "No fresh satellite data yet. Try again in a few minutes.",
         "help": "/list — my places\n/status — what is happening nearby\n/demo — a sample alert\n/lang — language\n/stop — delete everything\n\nTo add a place, type a village name or send a location.",
         "alert_eta": "{icon} Fire may reach “{name}” by {at} ({h} h after the satellite pass).",
-        "alert_near": "Fire {d} km from “{name}”. The 3-hour forecast does not reach it, but the fire is close.",
+        "alert_near": "Fire {d} km from “{name}”. The 12-hour forecast does not reach it, but the fire is close.",
         "alert_body": "Fire {region}: {n}, {d} km {side} of you. It is moving {heading} at about {ros} km/h.",
         "alert_body_still": "Fire {region}: {n}, {d} km {side} of you.",
         "alert_tail": "Map: {url}\nIf you see fire or smoke, call 112.",
@@ -119,7 +119,7 @@ TEXT = {
         "abroad": "across the border",
     },
 }
-ICON = {"critical": "🔴", "high": "🟠", "watch": "🟡"}
+ICON = {"critical": "🔴", "high": "🟠", "watch": "🟡", "later": "⚪"}
 COMMANDS = {
     "ru": [
         ("list", "Мои места"),

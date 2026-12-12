@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from shapely.geometry import MultiPoint, Point, Polygon
 
 from .geo import LocalFrame, vector_to_bearing
-from .pipeline import LEVEL_RANK, NEAR_KM
+from .pipeline import LEVEL_RANK, NEAR_KM, ZONE_LEVELS
 
 # Kazakhstan has used a single time zone, UTC+5, since 1 March 2024.
 KZ_TZ = timezone(timedelta(hours=5))
@@ -68,9 +68,9 @@ def check_point(snapshot: dict, lat: float, lon: float, radius_km: float = WATCH
         running = bool(fire["cones"]) and not fire.get("stopped_by")
         if running:
             zones = [_polygon(frame, c["ring"]) for c in fire["cones"]]
-            for hour, zone in enumerate(zones, start=1):
+            for level_name, cone, zone in zip(ZONE_LEVELS, fire["cones"], zones, strict=False):
                 if zone.covers(pt):
-                    level, eta = ("critical", "high", "watch")[min(hour, 3) - 1], hour
+                    level, eta = level_name, cone["hour"]
                     break
             if level == "far" and zones[-1].distance(pt) <= NEAR_KM:
                 level = "near"

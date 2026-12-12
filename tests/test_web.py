@@ -6,7 +6,7 @@ from steppe_fire_radar.web import Settings, create_app
 
 @pytest.fixture
 def client(tmp_path, atlas):
-    app = create_app(Settings(db_path=str(tmp_path / "t.db"), live=False), atlas)
+    app = create_app(Settings(db_path=str(tmp_path / "t.db"), live=False, replay=False), atlas)
     with TestClient(app) as c:
         yield c
 
@@ -65,3 +65,7 @@ def test_config_with_bot_name(tmp_path, atlas):
     with TestClient(app) as c:
         assert c.get("/api/config").json()["telegram_bot"] == "steppe_radar_bot"
         assert c.get("/api/health").json()["telegram_bot"] is True
+
+
+def test_replay_endpoint_can_be_turned_off(client):
+    assert client.get("/api/replay").status_code == 404
