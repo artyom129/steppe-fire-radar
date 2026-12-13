@@ -20,6 +20,7 @@ import numpy as np
 
 from .firms import Hotspot, parse_csv
 from .geo import EARTH_KM
+from .greenness import GreennessGrid
 from .pipeline import HORIZONS, analyze
 from .places import DATA_DIR, Atlas
 from .weather import hours_after, parse
@@ -98,6 +99,9 @@ def _lite(fire: dict) -> dict:
         "last_seen": fire["last_seen"],
         "cones": fire["cones"],
         "steps": fire["steps"][:1],
+        "curing": fire["curing"],
+        "curing_source": fire["curing_source"],
+        "curing_image": fire["curing_image"],
         "threats": [
             {k: t[k] for k in ("id", "name", "name_kk", "name_ru", "lat", "lon", "level", "eta_hours", "distance_km")}
             for t in fire["threats"]
@@ -106,16 +110,21 @@ def _lite(fire: dict) -> dict:
     }
 
 
-def run(atlas: Atlas, curing: float | None = None, horizons: tuple[int, ...] = HORIZONS) -> dict:
+def run(
+    atlas: Atlas, curing: float | None = None, horizons: tuple[int, ...] = HORIZONS, satellite: bool = False
+) -> dict:
     hotspots = load_hotspots()
     points, series = load_weather()
     lookup = _lookup(points, series)
+    greenness = GreennessGrid.load(REPLAY_DIR / "greenness.json.gz").curing_at if satellite else None
     frames = []
     warned: dict[str, tuple[datetime, int]] = {}
     for t in passes(hotspots):
         seen = [h for h in hotspots if h.acquired <= t]
         history = [h for h in seen if t - h.acquired <= timedelta(days=5)]
-        snap = analyze(seen, history, lookup, atlas, t, source="replay", curing=curing, horizons=horizons)
+        snap = analyze(
+            seen, history, lookup, atlas, t, source="replay", curing=curing, horizons=horizons, curing_lookup=greenness
+        )
         if not snap["fires"]:
             continue
         for fire in snap["fires"]:
@@ -195,11 +204,14 @@ def _first(ordered: list[Hotspot], mask) -> datetime | None:
 
 
 EXPERIMENTS = [
-    {"key": "v2.0", "horizons": (1, 2, 3), "curing": None},
-    {"key": "v2.0-dry", "horizons": (1, 2, 3), "curing": 100},
-    {"key": "default", "horizons": HORIZONS, "curing": None},
-    {"key": "dry", "horizons": HORIZONS, "curing": 100},
+    {"key": "v2.0", "horizons": (1, 2, 3), "curing": None, "fuel": "calendar"},
+    {"key": "v2.0-dry", "horizons": (1, 2, 3), "curing": 100, "fuel": "dry"},
+    {"key": "calendar", "horizons": HORIZONS, "curing": None, "fuel": "calendar"},
+    {"key": "satellite", "horizons": HORIZONS, "curing": None, "fuel": "satellite"},
+    {"key": "dry", "horizons": HORIZONS, "curing": 100, "fuel": "dry"},
 ]
+VARIANTS = ("calendar", "satellite", "dry")
+DEFAULT_VARIANT = "satellite"
 
 
 def _headline(score: dict) -> dict:
@@ -209,17 +221,22 @@ def _headline(score: dict) -> dict:
 @lru_cache(maxsize=1)
 def report(atlas: Atlas) -> dict:
     """Everything the replay page needs: hotspots, frames for both fuel assumptions, scores, experiments."""
-    runs = {e["key"]: run(atlas, curing=e["curing"], horizons=e["horizons"]) for e in EXPERIMENTS}
+    runs = {
+        e["key"]: run(atlas, curing=e["curing"], horizons=e["horizons"], satellite=e["fuel"] == "satellite")
+        for e in EXPERIMENTS
+    }
     hotspots = load_hotspots()
     return {
         "event": EVENT,
         "hotspots": [[round(h.lat, 4), round(h.lon, 4), int(h.acquired.timestamp() // 60)] for h in hotspots],
-        "variants": {key: {"frames": runs[key]["frames"], "score": runs[key]["score"]} for key in ("default", "dry")},
+        "default_variant": DEFAULT_VARIANT,
+        "variants": {key: {"frames": runs[key]["frames"], "score": runs[key]["score"]} for key in VARIANTS},
         "experiments": [
             {
                 "key": e["key"],
                 "horizons": list(e["horizons"]),
                 "curing": e["curing"],
+                "fuel": e["fuel"],
                 **_headline(runs[e["key"]]["score"]),
             }
             for e in EXPERIMENTS

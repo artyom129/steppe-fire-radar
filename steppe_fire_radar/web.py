@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__, replay, service
 from .alerts import check_point
 from .bot import Bot, BotStore, TelegramAPI
+from .greenness import LiveGreenness
 from .places import Atlas
 
 log = logging.getLogger("steppe_fire_radar")
@@ -36,6 +37,7 @@ class Settings:
     telegram_bot: str = field(default_factory=lambda: os.environ.get("SFR_TELEGRAM_BOT", ""))
     public_url: str = field(default_factory=lambda: os.environ.get("SFR_PUBLIC_URL", "http://127.0.0.1:8000"))
     replay: bool = field(default_factory=lambda: os.environ.get("SFR_REPLAY", "1") != "0")
+    greenness: bool = field(default_factory=lambda: os.environ.get("SFR_GREENNESS", "1") != "0")
 
 
 def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> FastAPI:
@@ -44,6 +46,7 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     store = service.Store(settings.db_path)
     state = {"last_error": None, "last_attempt": None}
     history = service.HistoryCache()
+    greenness = LiveGreenness(settings.db_path, service.http_client) if settings.live and settings.greenness else None
     bot = (
         Bot(
             TelegramAPI(settings.telegram_token, base_url=settings.telegram_api),
@@ -60,7 +63,9 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
         state["last_attempt"] = datetime.now(UTC).isoformat()
         try:
             with service.http_client() as client:
-                snap = service.live_snapshot(atlas, client, history=history)
+                snap = service.live_snapshot(
+                    atlas, client, history=history, curing_lookup=greenness.lookup if greenness else None
+                )
             store.save(snap)
             state["last_error"] = None
             if bot:
@@ -82,6 +87,8 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
             threading.Thread(target=bot.run_forever, name="telegram-bot", daemon=True).start()
         if settings.replay:
             threading.Thread(target=replay.report, args=(atlas,), name="replay", daemon=True).start()
+        if greenness:
+            threading.Thread(target=greenness.run_forever, name="greenness", daemon=True).start()
         yield
         if task:
             task.cancel()

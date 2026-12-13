@@ -4,10 +4,10 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-2.1.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-2.2.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-61%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-68%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
@@ -24,6 +24,17 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 ## What's new
 
 <details open>
+<summary><b>v2.2</b>, 15 December 2026: grass dryness from satellite</summary>
+
+- Grass dryness comes from MODIS Terra greenness (MOD13Q1, 250 m, 16-day NDVI): each area's current NDVI against its own range over the past five seasons
+- A satellite image is used only after its publication date, so a forecast never sees a picture that did not exist yet
+- Live mode fetches the greenness of a 5 by 5 km area around each new fire in the background and keeps it for 16 days; until then the calendar is used, and the fire card says which source it shows
+- On the 2023 replay satellite dryness warned 2 of 9 villages 14.7 hours ahead with 27 false alarms, against 0 of 9 with the calendar
+- The replay has a third switch position, "By satellite", and it is now the default
+
+</details>
+
+<details>
 <summary><b>v2.1</b>, 15 December 2026: tested on a real fire</summary>
 
 - Replay of the June 2023 Semey Ormany fire, pass by pass, from the FIRMS archive and ERA5 weather of those days, with a play button and a slider on the map
@@ -72,6 +83,7 @@ flowchart LR
     I -- yes --> X["Industrial, no forecast"]
     I -- no --> W["Open-Meteo<br/>wind, temp, RH, snow"]
     W --> M["CSIRO grassland model<br/>rate of spread per hour"]
+    N["MODIS NDVI<br/>grass dryness"] --> M
     M --> Z["Ellipse zones<br/>+1, +3, +6, +12 h"]
     G["GeoNames + OSM<br/>13 379 settlements, 20 regions"] --> V
     Z --> V["Villages in each zone<br/>with arrival time"]
@@ -81,7 +93,7 @@ flowchart LR
 
 Head fire speed comes from Cheney, Gould and Catchpole (1998), *Prediction of fire spread in grasslands*, for natural undisturbed pasture: a power function of the 10 m wind above 5 km/h, a linear one below it. Dead grass moisture follows McArthur (1966) from temperature and humidity; grass dryness (curing) uses the Cruz et al. (2015) function. The fire shape is an ellipse whose length-to-breadth ratio grows with wind (Taylor 1997), with the ignition point at the rear focus. Each hour uses that hour's weather, and the zone grows from the whole fire front.
 
-Grass dryness (curing) is set by month. Last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
+Grass dryness (curing) comes from satellite greenness (Burgan and Hartford 1993): the latest MODIS NDVI of the area is placed between that area's season minimum and maximum over the past five years, and dryness is 100 % minus that share. When no satellite value is ready, a month table stands in: last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
 ## Does it work? The 2023 fire, replayed
 
@@ -92,18 +104,20 @@ On 8 June 2023 a fire started in the Semey Ormany reserve in Abay region. It bur
 | +1/+2/+3 h (v2.0) | by month | 0 of 9 | none | 3 |
 | +1/+2/+3 h | fully dry | 0 of 9 | none | 10 |
 | +1/+3/+6/+12 h (v2.1) | by month | 0 of 9 | none | 12 |
-| +1/+3/+6/+12 h | fully dry | **3 of 9** | **14.7 h** | 60 |
+| +1/+3/+6/+12 h (v2.2) | **by satellite** | **2 of 9** | **14.7 h** | **27** |
+| +1/+3/+6/+12 h | fully dry | 3 of 9 | 14.7 h | 60 |
 
-<img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with fully dry grass the 12-hour zone covers Uspenka and Baryshovka 14.7 hours before the fire arrived" width="100%">
+<img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with satellite dryness the 12-hour zone covers Uspenka and Baryshovka 14.7 hours before the fire arrived" width="100%">
 
 What the replay showed:
 
 - VIIRS images this area in the morning and again about 11 hours later, so the forecast has to reach the next pass. With a 3-hour horizon no village could be warned, whatever the model said.
 - At the 14:34 pass the model sent the fire east, and east is where it went. The distance came out short: with June dryness taken from the calendar the zone covered 11 km in 12 hours, while the fire covered about 21 km. In that hot drought (35 °C, 17 % humidity) the forest floor was drier than the calendar assumes.
-- With fully dry fuel, Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay. That setting also brings many more false alarms, because the zones widen around small fires that later burned out.
+- The MODIS image of 9 May 2023, the latest one published before the fire, put the area at 90 to 100 % dry; the calendar said 60 %. With that value Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay.
+- Treating all grass as fully dry warns one more village but more than doubles the false alarms, because the zones also widen around small fires that later burned out. Satellite dryness keeps the warnings and drops most of those.
 - For 3 of the 9 villages the first hotspot anywhere near them was already at the village, so no satellite system could have warned them.
 
-The default stays at dryness by month, so the model is not tuned to this one fire. Reading grass dryness from satellite greenness is the next step (v2.2).
+Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. Four villages were still missed, so the next step is the ground itself: land cover and fire breaks such as rivers, roads and ploughed strips.
 
 ## Telegram alerts
 
@@ -161,6 +175,7 @@ python -m steppe_fire_radar snapshot --demo
 | `SFR_PUBLIC_URL` | `http://127.0.0.1:8000` | Address used in map links inside alerts |
 | `SFR_TELEGRAM_API` | `https://api.telegram.org` | Bot API address, for a self-hosted `telegram-bot-api` server |
 | `SFR_REPLAY` | `1` | `0` skips computing the 2023 replay at start-up |
+| `SFR_GREENNESS` | `1` | `0` turns off satellite dryness and keeps the month table |
 
 ## API
 
@@ -181,10 +196,11 @@ python -m steppe_fire_radar snapshot --demo
 |---|---|---|
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) VIIRS NOAA-20, NOAA-21 | Hotspots, 375 m pixels | NASA open data |
 | [Open-Meteo](https://open-meteo.com/) | Hourly wind, temperature, humidity, snow depth | CC BY 4.0 |
+| [MODIS MOD13Q1](https://modis.ornl.gov/) via ORNL DAAC | Greenness for grass dryness, 250 m, 16-day | NASA open data |
 | [GeoNames](https://www.geonames.org/) | Settlements with Kazakh and Russian names | CC BY 4.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions, basemap | ODbL |
 
-`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather).
+`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area.
 
 ## Limits
 
@@ -196,10 +212,11 @@ One release a day:
 
 - ~~Telegram alerts~~ done in v2.0
 - ~~Replay of the 2023 fire~~ done in v2.1
-- **v2.2** Better spread: land cover, fire breaks, satellite greenness instead of curing by month
-- **v2.3** Season statistics and a time-lapse on the map
-- **v2.4** Installable web app with offline map
-- **v2.5** Public deployment and open API
+- ~~Grass dryness from satellite~~ done in v2.2
+- **v2.3** Land cover and fire breaks: rivers, roads, ploughed strips, towns
+- **v2.4** Season statistics and a time-lapse on the map
+- **v2.5** Installable web app with offline map
+- **v2.6** Public deployment and open API
 
 ## Author
 

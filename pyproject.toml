@@ -1,6 +1,6 @@
 [project]
 name = "steppe-fire-radar"
-version = "2.1.0"
+version = "2.2.0"
 description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
 readme = "README.md"
 license = "MIT"
@@ -12,6 +12,7 @@ dependencies = [
   "httpx2==2.18.1",
   "pydantic==2.14.4",
   "shapely==2.2.0",
+  "numpy==2.5.5",
 ]
 
 [project.optional-dependencies]

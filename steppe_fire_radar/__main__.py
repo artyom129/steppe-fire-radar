@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         print("horizons     fuel       reached  warned  median lead  false alarms  first seen at village")
         for e in replay.report(atlas)["experiments"]:
-            fuel = "month table" if e["curing"] is None else f"cured {e['curing']}%"
+            fuel = {"calendar": "month table", "satellite": "MODIS", "dry": "cured 100%"}[e["fuel"]]
             lead = f"{e['median_lead_hours']} h" if e["median_lead_hours"] is not None else "-"
             hz = "/".join(map(str, e["horizons"]))
             counts = f"{e['reached']:>7} {e['warned']:>7} {lead:>12} {e['false_alarm']:>13} {e['unseen']:>22}"

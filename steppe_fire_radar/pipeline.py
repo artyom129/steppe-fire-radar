@@ -11,6 +11,7 @@ from . import __version__
 from .cluster import Fire, build_fires
 from .firms import Hotspot
 from .geo import LocalFrame
+from .greenness import CuringLookup
 from .places import Atlas
 from .spread import MONTHLY_CURING, SNOW_STOP_M, Weather, cones, hourly_steps
 
@@ -76,6 +77,7 @@ def analyze(
     curing: float | None = None,
     notes: list[str] | None = None,
     horizons: tuple[int, ...] = HORIZONS,
+    curing_lookup: CuringLookup | None = None,
 ) -> dict:
     border = atlas._border.context.buffer(BORDER_MARGIN_DEG)
     usable = [
@@ -112,6 +114,9 @@ def analyze(
             "steps": [],
             "level": "industrial" if fire.industrial else "none",
             "stopped_by": None,
+            "curing": None,
+            "curing_source": None,
+            "curing_image": None,
         }
         if not fire.industrial:
             weather = list(series[wildfires.index(fire)]) if series else []
@@ -119,7 +124,14 @@ def analyze(
                 # beyond the forecast we have, keep the last known hour (persistence)
                 weather += [weather[-1]] * (horizons[-1] - len(weather))
                 frame = LocalFrame(lat, lon)
-                steps = hourly_steps(weather[: horizons[-1]], cure)
+                fire_cure, cure_from, image = cure, "fixed" if curing is not None else "calendar", None
+                if curing is None and curing_lookup is not None:
+                    found = curing_lookup(lat, lon, fire.last_seen)
+                    if found is not None:
+                        fire_cure, image = found
+                        cure_from = "satellite"
+                item["curing"], item["curing_source"], item["curing_image"] = fire_cure, cure_from, image
+                steps = hourly_steps(weather[: horizons[-1]], fire_cure)
                 zones = cones([frame.to_xy(h.lat, h.lon) for h in fire.front], steps, keep=set(horizons))
                 threats = _threats(fire, frame, zones, atlas, horizons)
                 item["steps"] = [

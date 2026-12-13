@@ -31,7 +31,8 @@ const T = {
     ago: (h) => (h < 1 ? "меньше часа назад" : `${Math.round(h)} ч назад`),
     industrial: "Промышленный источник тепла", outside: "За границей", back: "Все пожары",
     spread: (v) => `${v} км/ч`, stopped: { snow: "огонь стоит: снег", fuel: "огонь стоит" },
-    facts: { seen: "Последний снимок", first: "Первый очаг", frp: "Мощность огня", area: "Площадь очагов" },
+    facts: { seen: "Последний снимок", first: "Первый очаг", frp: "Мощность огня", area: "Площадь очагов", curing: "Сухость травы" },
+    curingSat: (v, d) => `${v}%, по снимку MODIS от ${d}`, curingCal: (v) => `${v}%, по календарю`, curingFixed: (v) => `${v}%, задано`,
     threatsHere: "Сёла рядом с этим пожаром", noThreats: "Рядом с этим пожаром сёл нет.",
     model: "Скорость фронта по модели пастбищ CSIRO (Cheney и др., 1998): ветер, температура, влажность, сухость травы. Форма — эллипс по ветру. Зоны на 1, 3, 6 и 12 часов от последнего снимка: следующий пролёт спутника бывает через 11 часов.",
     industrialNote: "Эта точка горячая несколько дней подряд. Скорее всего, факел или завод, а не пожар. Прогноз не строим.",
@@ -39,7 +40,7 @@ const T = {
     rp: {
       banner: "Повтор: настоящие снимки спутников и погода тех дней. Радар смотрит только на то, что было известно на момент каждого пролёта.",
       facts: "Начался 8 июня 2023 в резервате «Семей орманы». Сгорело 63 333 га, погибли 14 человек.",
-      fuelDefault: "Сухость по календарю", fuelDry: "Трава полностью сухая",
+      fuelCalendar: "По календарю", fuelSatellite: "По спутнику", fuelDry: "Полностью сухая", fuelLabel: "Сухость травы",
       lead: (w, n) => `${w} из ${n}`,
       leadSub: (n) => `сёл, до которых дошёл огонь, радар предупредил бы заранее`,
       median: (h, adj) => `Упреждение: ${h} ч от пролёта спутника, около ${adj} ч с учётом задержки публикации FIRMS.`,
@@ -47,7 +48,7 @@ const T = {
       unseen: (n) => `${n} ${plural(n, "село", "села", "сёл")} спутник впервые увидел уже горящими: предупредить было нечем.`,
       falseAlarms: (n) => `Ложных тревог: ${n} (село было в зоне, но огонь до него не дошёл).`,
       experiments: "Что меняли", colHorizon: "Зоны", colFuel: "Трава", colWarned: "Заранее", colFalse: "Ложные",
-      fuelMonth: "по календарю", fuelCured: "сухая",
+      fuelMonth: "по календарю", fuelSat: "по спутнику", fuelCured: "сухая",
       outcomes: "Сёла, до которых дошёл огонь",
       outcome: { warned: (h) => `за ${h} ч`, missed: "пропуск", unseen: "сразу у села" },
       reachedAt: (t) => `огонь у села: ${t}`,
@@ -83,7 +84,8 @@ const T = {
     ago: (h) => (h < 1 ? "бір сағаттан аз бұрын" : `${Math.round(h)} сағ бұрын`),
     industrial: "Өнеркәсіптік жылу көзі", outside: "Шекарадан тыс", back: "Барлық өрттер",
     spread: (v) => `${v} км/сағ`, stopped: { snow: "өрт тоқтаған: қар", fuel: "өрт тоқтаған" },
-    facts: { seen: "Соңғы сурет", first: "Алғашқы ошақ", frp: "Өрт қуаты", area: "Ошақтар ауданы" },
+    facts: { seen: "Соңғы сурет", first: "Алғашқы ошақ", frp: "Өрт қуаты", area: "Ошақтар ауданы", curing: "Шөптің құрғақтығы" },
+    curingSat: (v, d) => `${v}%, MODIS суреті бойынша (${d})`, curingCal: (v) => `${v}%, күнтізбе бойынша`, curingFixed: (v) => `${v}%, берілген`,
     threatsHere: "Осы өрттің маңындағы елді мекендер", noThreats: "Бұл өрттің маңында елді мекен жоқ.",
     model: "Өрт шебінің жылдамдығы CSIRO жайылым моделі бойынша (Cheney және т.б., 1998): жел, температура, ылғалдылық, шөптің құрғақтығы. Пішіні — жел бойындағы эллипс. Аймақтар соңғы суреттен 1, 3, 6 және 12 сағатқа: спутник келесі рет 11 сағаттан кейін өтуі мүмкін.",
     industrialNote: "Бұл нүкте бірнеше күн қатарынан ыстық. Бұл өрт емес, алау немесе зауыт болуы ықтимал. Болжам жасалмайды.",
@@ -91,7 +93,7 @@ const T = {
     rp: {
       banner: "Қайталау: спутниктің шын суреттері және сол күндердің ауа райы. Радар әр өту сәтінде белгілі болған деректерді ғана көреді.",
       facts: "2023 жылғы 8 маусымда «Семей орманы» резерватында басталды. 63 333 га өртеніп, 14 адам қаза тапты.",
-      fuelDefault: "Құрғақтық күнтізбе бойынша", fuelDry: "Шөп толық құрғақ",
+      fuelCalendar: "Күнтізбе бойынша", fuelSatellite: "Спутник бойынша", fuelDry: "Толық құрғақ", fuelLabel: "Шөптің құрғақтығы",
       lead: (w, n) => `${n} ауылдың ${w}`,
       leadSub: () => `өрт жеткен ауылдардың қаншасына радар алдын ала ескертер еді`,
       median: (h, adj) => `Алдын ала ескерту: спутник өткеннен ${h} сағ, FIRMS жариялау кідірісін ескерсек шамамен ${adj} сағ.`,
@@ -99,7 +101,7 @@ const T = {
       unseen: (n) => `${n} ауылды спутник алғаш рет жанып жатқанда көрді: ескертуге мүмкіндік болмады.`,
       falseAlarms: (n) => `Жалған дабылдар: ${n} (ауыл аймақта болды, бірақ өрт жетпеді).`,
       experiments: "Не өзгерттік", colHorizon: "Аймақтар", colFuel: "Шөп", colWarned: "Алдын ала", colFalse: "Жалған",
-      fuelMonth: "күнтізбе", fuelCured: "құрғақ",
+      fuelMonth: "күнтізбе", fuelSat: "спутник", fuelCured: "құрғақ",
       outcomes: "Өрт жеткен ауылдар",
       outcome: { warned: (h) => `${h} сағ бұрын`, missed: "өткізілді", unseen: "бірден ауылда" },
       reachedAt: (t) => `өрт ауылда: ${t}`,
@@ -135,7 +137,8 @@ const T = {
     ago: (h) => (h < 1 ? "under an hour ago" : `${Math.round(h)} h ago`),
     industrial: "Industrial heat source", outside: "Across the border", back: "All fires",
     spread: (v) => `${v} km/h`, stopped: { snow: "not spreading: snow", fuel: "not spreading" },
-    facts: { seen: "Latest image", first: "First hotspot", frp: "Fire power", area: "Hotspot area" },
+    facts: { seen: "Latest image", first: "First hotspot", frp: "Fire power", area: "Hotspot area", curing: "Grass dryness" },
+    curingSat: (v, d) => `${v}%, from the MODIS image of ${d}`, curingCal: (v) => `${v}%, by month`, curingFixed: (v) => `${v}%, fixed`,
     threatsHere: "Villages near this fire", noThreats: "There are no villages near this fire.",
     model: "Front speed from the CSIRO grassland model (Cheney et al., 1998): wind, temperature, humidity, grass dryness. Shape is an ellipse along the wind. Zones for 1, 3, 6 and 12 hours after the latest image: the next satellite pass can be 11 hours away.",
     industrialNote: "This spot has been hot for several days in a row. Most likely a gas flare or a plant, not a wildfire. No forecast is made.",
@@ -143,7 +146,7 @@ const T = {
     rp: {
       banner: "Replay: real satellite images and the weather of those days. At each pass the radar sees only what was known at that moment.",
       facts: "Started on 8 June 2023 in the Semey Ormany reserve. 63,333 ha burned and 14 people died.",
-      fuelDefault: "Dryness by month", fuelDry: "Fully dry grass",
+      fuelCalendar: "By month", fuelSatellite: "By satellite", fuelDry: "Fully dry", fuelLabel: "Grass dryness",
       lead: (w, n) => `${w} of ${n}`,
       leadSub: () => `villages the fire reached would have been warned in advance`,
       median: (h, adj) => `Lead time: ${h} h from the satellite pass, about ${adj} h after the FIRMS publishing delay.`,
@@ -151,7 +154,7 @@ const T = {
       unseen: (n) => `${n} ${n === 1 ? "village was" : "villages were"} first seen by the satellite already burning: no warning was possible.`,
       falseAlarms: (n) => `False alarms: ${n} (the village was in a zone, but the fire never reached it).`,
       experiments: "What we changed", colHorizon: "Zones", colFuel: "Grass", colWarned: "Warned", colFalse: "False",
-      fuelMonth: "by month", fuelCured: "dry",
+      fuelMonth: "by month", fuelSat: "satellite", fuelCured: "dry",
       outcomes: "Villages the fire reached",
       outcome: { warned: (h) => `${h} h ahead`, missed: "missed", unseen: "first seen there" },
       reachedAt: (t) => `fire at village: ${t}`,
@@ -183,7 +186,7 @@ const state = {
   snap: null,
   selected: null,
   opened: false,
-  replay: { data: null, variant: "default", idx: 0, timer: null },
+  replay: { data: null, variant: "satellite", idx: 0, timer: null },
 };
 
 function readPref(key, fallback) {
@@ -379,6 +382,7 @@ function renderDetail(fire) {
       <div><dt>${esc(L10n.facts.first)}</dt><dd>${esc(dayClock(fire.first_seen))}</dd></div>
       <div><dt>${esc(L10n.facts.frp)}</dt><dd>${esc(num(fire.frp_mw, 0))} MW</dd></div>
       <div><dt>${esc(L10n.facts.area)}</dt><dd>${esc(num(fire.area_km2))} km²</dd></div>
+      ${fire.curing != null ? `<div class="wide"><dt>${esc(L10n.facts.curing)}</dt><dd>${esc(curingText(fire))}</dd></div>` : ""}
     </dl>
     ${fire.industrial ? "" : `<h3 class="section-title">${esc(L10n.threatsHere)}</h3>
     <ol class="villages">${threats.length ? threats.map((v) => `<li><div class="village">${etaCell({ ...v, fire })}
@@ -386,6 +390,18 @@ function renderDetail(fire) {
     <p class="model-note">${esc(L10n.model)}</p>`}
   </div>`;
   $("#back").addEventListener("click", closeFire);
+}
+
+function curingText(fire) {
+  const L10n = t(), v = num(fire.curing, 0);
+  if (fire.curing_source === "satellite") return L10n.curingSat(v, dayOnly(fire.curing_image));
+  return fire.curing_source === "fixed" ? L10n.curingFixed(v) : L10n.curingCal(v);
+}
+
+function dayOnly(isoDate) {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  if (state.lang === "kk") return `${d.getUTCDate()} ${KK_MONTHS[d.getUTCMonth()]}`;
+  return new Intl.DateTimeFormat(LOCALES[state.lang], { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
 }
 
 function openFire(id, village) {
@@ -459,13 +475,13 @@ function renderReplayPanel() {
   const d = state.replay.data, L10n = t(), R = L10n.rp;
   const score = d.variants[state.replay.variant].score;
   const lead = score.median_lead_hours;
-  const fuelLabel = (e) => (e.curing == null ? R.fuelMonth : R.fuelCured);
+  const fuelLabel = (e) => ({ calendar: R.fuelMonth, satellite: R.fuelSat, dry: R.fuelCured })[e.fuel];
   $("#replay-view").innerHTML = `
     <h2 class="rp-title">${esc(d.event.title[state.lang])}</h2>
     <p class="rp-facts">${esc(R.facts)}</p>
-    <div class="seg rp-fuel" role="group" aria-label="Fuel">
-      <button data-variant="default" aria-pressed="${state.replay.variant === "default"}">${esc(R.fuelDefault)}</button>
-      <button data-variant="dry" aria-pressed="${state.replay.variant === "dry"}">${esc(R.fuelDry)}</button>
+    <p class="rp-fuel-label">${esc(R.fuelLabel)}</p>
+    <div class="seg rp-fuel" role="group" aria-label="${esc(R.fuelLabel)}">
+      ${["calendar", "satellite", "dry"].map((k) => `<button data-variant="${k}" aria-pressed="${state.replay.variant === k}">${esc(R["fuel" + k[0].toUpperCase() + k.slice(1)])}</button>`).join("")}
     </div>
     <div class="rp-score">
       <p class="lead num">${esc(R.lead(score.warned, score.reached))}</p>
@@ -481,7 +497,7 @@ function renderReplayPanel() {
     <h3 class="section-title">${esc(R.experiments)}</h3>
     <table class="rp-table">
       <thead><tr><th>${esc(R.colHorizon)}</th><th>${esc(R.colFuel)}</th><th>${esc(R.colWarned)}</th><th>${esc(R.colFalse)}</th></tr></thead>
-      <tbody>${d.experiments.map((e) => `<tr class="${e.horizons.join("") === "13612" && (e.curing == null) === (state.replay.variant === "default") ? "on" : ""}">
+      <tbody>${d.experiments.map((e) => `<tr class="${e.key === state.replay.variant ? "on" : ""}">
         <td>${esc(e.horizons.join(" / "))} ${esc(L10n.h)}</td><td>${esc(fuelLabel(e))}</td>
         <td class="num">${e.warned} / ${e.reached}</td><td class="num">${e.false_alarm}</td></tr>`).join("")}</tbody>
     </table>
@@ -532,7 +548,8 @@ async function loadReplay() {
       }
       if (!r.ok) throw new Error(r.status);
       state.replay.data = await r.json();
-      const first = state.replay.data.variants.default.frames.findIndex((f) => f.at >= "2023-06-08T08:00");
+      state.replay.variant = state.replay.data.default_variant || "satellite";
+      const first = state.replay.data.variants[state.replay.variant].frames.findIndex((f) => f.at >= "2023-06-08T08:00");
       state.replay.idx = Math.max(0, first);
     }
     if (state.source !== "replay") return;

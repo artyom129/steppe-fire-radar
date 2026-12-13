@@ -36,12 +36,17 @@ def test_score_outcomes(atlas):
     assert next(x for x in s["villages"] if x["id"] == village.id)["outcome"] == "unseen"
 
 
-@pytest.mark.parametrize(("curing", "warned", "lead"), [(None, 0, None), (100, 3, 14.7)])
-def test_abay_2023_known_answer(atlas, curing, warned, lead):
-    result = replay.run(atlas, curing=curing)
+@pytest.mark.parametrize(
+    ("curing", "satellite", "warned", "lead", "false_alarms"),
+    [(None, False, 0, None, 12), (None, True, 2, 14.7, 27), (100, False, 3, 14.7, 60)],
+    ids=["calendar", "satellite", "dry"],
+)
+def test_abay_2023_known_answer(atlas, curing, satellite, warned, lead, false_alarms):
+    result = replay.run(atlas, curing=curing, satellite=satellite)
     score = result["score"]
     assert score["reached"] == 9
     assert score["unseen"] == 3
     assert score["warned"] == warned
     assert score["median_lead_hours"] == lead
+    assert score["false_alarm"] == false_alarms
     assert len(result["frames"]) > 40

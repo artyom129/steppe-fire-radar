@@ -62,3 +62,13 @@ def test_missing_weather_gives_no_cone(atlas):
 
 def test_curing_from_month(atlas):
     assert analyze([], [], fixed(HOT), atlas, NOW)["curing"] == 95
+
+
+def test_satellite_curing_is_used_and_labelled(atlas):
+    lookup = lambda lat, lon, when: (97.0, "2023-05-09")  # noqa: E731
+    snap = analyze([spot(48.0, 70.0)], [], fixed(HOT), atlas, NOW, source="demo", curing_lookup=lookup)
+    (fire,) = snap["fires"]
+    assert snap["source"] == "demo"
+    assert (fire["curing"], fire["curing_source"], fire["curing_image"]) == (97.0, "satellite", "2023-05-09")
+    fallback = analyze([spot(48.0, 70.0)], [], fixed(HOT), atlas, NOW, curing_lookup=lambda *a: None)
+    assert fallback["fires"][0]["curing_source"] == "calendar"

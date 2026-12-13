@@ -82,6 +82,7 @@ def live_snapshot(
     now: datetime | None = None,
     history: HistoryCache | None = None,
     map_key: str | None = None,
+    curing_lookup=None,
 ) -> dict:
     now = now or datetime.now(UTC)
     map_key = map_key if map_key is not None else os.environ.get("SFR_FIRMS_MAP_KEY") or None
@@ -97,7 +98,7 @@ def live_snapshot(
             return [[] for _ in points]
         return [weather.hours_after(s, t) for s, (_, _, t) in zip(series, points, strict=True)]
 
-    return analyze(current, past, lookup, atlas, now, source="live", notes=notes)
+    return analyze(current, past, lookup, atlas, now, source="live", notes=notes, curing_lookup=curing_lookup)
 
 
 def demo_snapshot(atlas: Atlas) -> dict:
