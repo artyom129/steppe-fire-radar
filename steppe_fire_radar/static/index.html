@@ -3,81 +3,101 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d110e">
+  <meta name="color-scheme" content="dark">
   <title>Steppe Fire Radar</title>
-  <meta name="description" content="Степные пожары Казахстана со спутников, прогноз огня на 3 часа по ветру и сёла под угрозой.">
+  <meta name="description" content="Степные пожары Казахстана со спутников, прогноз огня на 12 часов по ветру и сёла под угрозой.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css" crossorigin="anonymous">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <div class="app">
-    <aside class="panel" id="panel" aria-label="Fires and settlements">
-      <header class="masthead">
-        <button class="grab" id="grab" aria-label="Expand panel"></button>
-        <div class="brand">
-          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24h26" /><path d="M16 24c-5 0-7-3.5-7-6.5 0-3.2 2.4-4.6 3.4-7.5 2 1.6 2.4 3.4 2.4 4.6 1.4-.8 2.6-2.6 2.6-5.6 3.6 2.6 5.6 5.8 5.6 8.8 0 3.6-2.6 6.2-7 6.2z" /></svg>
-          <div>
-            <h1 data-i18n="title">Радар степных пожаров</h1>
-            <p class="updated" id="updated"></p>
-          </div>
-        </div>
-        <div class="switches">
-          <div class="seg" role="group" aria-label="Data source">
-            <button data-source="live" aria-pressed="true" data-i18n="live">Сейчас</button>
-            <button data-source="demo" aria-pressed="false" data-i18n="demo">Демо</button>
-            <button data-source="replay" aria-pressed="false" data-i18n="replay">2023</button>
-          </div>
-          <div class="seg" role="group" aria-label="Language">
-            <button data-lang="kk" aria-pressed="false">Қаз</button>
-            <button data-lang="ru" aria-pressed="true">Рус</button>
-            <button data-lang="en" aria-pressed="false">Eng</button>
-          </div>
-        </div>
-      </header>
+  <a class="skip" href="#panel-body" data-i18n="skip">К списку сёл</a>
+  <div id="map" class="map" aria-label="Map"></div>
+  <div class="vignette" aria-hidden="true"></div>
 
-      <div class="banner" id="banner" hidden></div>
+  <aside class="panel" id="panel" aria-label="Fires and villages">
+    <button class="sheet-handle" id="sheet-handle" aria-label="Expand panel" aria-expanded="false"><span></span></button>
 
-      <section class="summary" id="summary" aria-live="polite"></section>
-
-      <section class="mine" id="mine">
-        <div class="mine-actions">
-          <button class="btn ghost" id="check-me" data-i18n="checkMe">Проверить моё место</button>
-          <a class="btn tg" id="tg-link" href="#" target="_blank" rel="noopener" hidden data-i18n="tgAlerts">Оповещения в Telegram</a>
-        </div>
-        <p class="mine-result" id="mine-result" aria-live="polite" hidden></p>
-      </section>
-
-      <section id="list-view">
-        <h2 class="section-title" data-i18n="atRisk">Сёла под угрозой</h2>
-        <ol class="villages" id="villages"></ol>
-        <h2 class="section-title" data-i18n="fires">Пожары</h2>
-        <ul class="fires" id="fires"></ul>
-      </section>
-
-      <section id="detail-view" hidden></section>
-
-      <section id="replay-view" hidden></section>
-
-      <footer class="foot">
-        <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь — звоните 112.</p>
-        <p class="sources"><span data-i18n="sources">Данные:</span> NASA FIRMS, Open-Meteo, OpenStreetMap, GeoNames</p>
-      </footer>
-    </aside>
-    <main class="map-wrap">
-      <div class="map" id="map" aria-label="Map"></div>
-      <div class="timeline" id="timeline" hidden>
-        <button class="btn" id="tl-play">Воспроизвести</button>
-        <div class="tl-body">
-          <input type="range" id="tl-slider" min="0" max="0" value="0" aria-label="Satellite pass">
-          <p class="tl-meta"><span id="tl-time" class="tl-time"></span> <span id="tl-pass"></span></p>
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14.5" class="mark-ring"/>
+          <circle cx="16" cy="16" r="9" class="mark-ring dim"/>
+          <path d="M16 23c-3.6 0-5.2-2.5-5.2-4.7 0-2.3 1.7-3.3 2.5-5.4 1.4 1.2 1.7 2.4 1.7 3.3 1-.6 1.9-1.9 1.9-4 2.6 1.9 4.2 4.2 4.2 6.4 0 2.6-1.9 4.4-5.1 4.4z" class="mark-flame"/>
+        </svg>
+        <div class="brand-text">
+          <h1 data-i18n="title">Радар степных пожаров</h1>
+          <p class="status" id="status"><span class="dot" aria-hidden="true"></span><span id="status-text"></span></p>
         </div>
       </div>
-    </main>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Data source">
+          <button data-source="live" aria-pressed="true" data-i18n="live">Сейчас</button>
+          <button data-source="demo" aria-pressed="false" data-i18n="demo">Демо</button>
+          <button data-source="replay" aria-pressed="false" data-i18n="replay">2023</button>
+        </div>
+        <div class="seg seg-small" role="group" aria-label="Language">
+          <button data-lang="kk" aria-pressed="false">ҚАЗ</button>
+          <button data-lang="ru" aria-pressed="true">РУС</button>
+          <button data-lang="en" aria-pressed="false">ENG</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="panel-body" id="panel-body" tabindex="-1">
+      <p class="banner" id="banner" hidden></p>
+
+      <section class="view" id="summary-view">
+        <div class="hero" id="summary" aria-live="polite"></div>
+        <div class="legend" id="legend" aria-hidden="true">
+          <span class="leg h1">+1</span><span class="leg h3">+3</span><span class="leg h6">+6</span><span class="leg h12">+12</span><span class="leg-unit" id="legend-unit">ч</span>
+        </div>
+        <div class="actions" id="mine">
+          <button class="btn primary" id="check-me">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+            <span data-i18n="checkMe">Проверить моё место</span>
+          </button>
+          <a class="btn ghost" id="tg-link" href="#" target="_blank" rel="noopener" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l6 2 2 6 3.5-4.2L19 18z"/><path d="m9 13 8-6"/></svg>
+            <span data-i18n="tgAlerts">Оповещения в Telegram</span>
+          </a>
+        </div>
+        <p class="mine-result" id="mine-result" aria-live="polite" hidden></p>
+
+        <h2 class="label" data-i18n="atRisk">Сёла под угрозой</h2>
+        <ol class="rows" id="villages"></ol>
+        <h2 class="label" data-i18n="fires">Пожары</h2>
+        <ul class="cards" id="fires"></ul>
+      </section>
+
+      <section class="view" id="detail-view" hidden></section>
+      <section class="view" id="replay-view" hidden></section>
+
+      <footer class="foot">
+        <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь, звоните 112.</p>
+        <p><span data-i18n="sources">Данные:</span> NASA FIRMS, MODIS, Open-Meteo, OpenStreetMap, GeoNames</p>
+      </footer>
+    </div>
+  </aside>
+
+  <div class="dock" id="timeline" hidden>
+    <button class="play" id="tl-play" aria-label="Play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg>
+    </button>
+    <div class="dock-body">
+      <div class="dock-head"><span class="dock-time" id="tl-time"></span><span class="dock-meta" id="tl-pass"></span></div>
+      <input type="range" id="tl-slider" min="0" max="0" value="0" aria-label="Satellite pass">
+    </div>
   </div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="/static/app.js"></script>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script type="module" src="/static/app.js"></script>
 </body>
 </html>

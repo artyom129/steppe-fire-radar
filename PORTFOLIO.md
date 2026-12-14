@@ -10,10 +10,10 @@
 - Hourly weather at each fire from Open-Meteo and the CSIRO grassland fire model (Cheney et al. 1998), turned into +1, +3, +6 and +12 hour zones shaped by the wind
 - Grass dryness from MODIS satellite greenness against each area's five-year range, using only images already published at forecast time
 - 13 379 settlements and the 20 current regions, each village with an arrival time
-- A map in Kazakh, Russian and English that works on phones, plus "check my location"
+- A full-screen WebGL map (MapLibre GL 6) in Kazakh, Russian and English with glowing hotspots, floating panels and a phone bottom sheet, plus "check my location"
 - A Telegram bot written against the Bot API directly: subscribe a village or a pin, get one message per fire when the danger grows
 - A replay of the June 2023 Semey Ormany fire, scored only against later satellite observations
 
 **Proof:** on the 2023 replay, dryness by calendar warned 0 of the 9 villages the fire reached. Satellite dryness warned 2 of 9, 14.7 hours ahead, with 27 false alarms; treating all grass as fully dry warned 3 of 9 but raised 60 false alarms. The replay is also how the forecast horizon went from 3 to 12 hours: satellites pass about 11 hours apart. 68 tests, CI on Python 3.12 to 3.14. The bot is tested against a fake Bot API only; it has not run against real Telegram yet.
 
-**Stack:** Python, FastAPI, httpx2, Shapely, NumPy, SQLite, Leaflet, vanilla JS.
+**Stack:** Python, FastAPI, httpx2, Shapely, NumPy, SQLite, MapLibre GL, OpenFreeMap vector tiles, vanilla JS (ES modules).

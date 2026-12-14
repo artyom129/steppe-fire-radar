@@ -4,7 +4,7 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-2.2.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-2.3.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
 ![tests](https://img.shields.io/badge/tests-68%20passed-56614e)
@@ -24,6 +24,19 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 ## What's new
 
 <details open>
+<summary><b>v2.3</b>, 15 December 2026: a new interface</summary>
+
+- A vector map on WebGL (MapLibre GL 6) over the whole screen: it opens as a globe and flies in to Kazakhstan
+- A dark map of the steppe at night, close to what a thermal satellite sees: hotspots glow and pulse, the zones run from red to straw
+- Place names on the map follow the interface language, Kazakh included
+- Floating panels over the map; on a phone the panel is a bottom sheet you drag up and down
+- The fire card shows the four zones as cards with their own colour, and the source of grass dryness as a chip
+- The 2023 replay plays from a dock at the bottom of the map; space plays and pauses, the arrow keys step through passes
+- Buttons, rows and cards answer the pointer; everything holds still under reduced motion
+
+</details>
+
+<details>
 <summary><b>v2.2</b>, 15 December 2026: grass dryness from satellite</summary>
 
 - Grass dryness comes from MODIS Terra greenness (MOD13Q1, 250 m, 16-day NDVI): each area's current NDVI against its own range over the past five seasons
@@ -198,7 +211,8 @@ python -m steppe_fire_radar snapshot --demo
 | [Open-Meteo](https://open-meteo.com/) | Hourly wind, temperature, humidity, snow depth | CC BY 4.0 |
 | [MODIS MOD13Q1](https://modis.ornl.gov/) via ORNL DAAC | Greenness for grass dryness, 250 m, 16-day | NASA open data |
 | [GeoNames](https://www.geonames.org/) | Settlements with Kazakh and Russian names | CC BY 4.0 |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions, basemap | ODbL |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions | ODbL |
+| [OpenFreeMap](https://openfreemap.org/) | Vector basemap (OpenMapTiles, OpenStreetMap data) and Natural Earth relief | ODbL, public domain |
 
 `tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area.
 
@@ -213,10 +227,11 @@ One release a day:
 - ~~Telegram alerts~~ done in v2.0
 - ~~Replay of the 2023 fire~~ done in v2.1
 - ~~Grass dryness from satellite~~ done in v2.2
-- **v2.3** Land cover and fire breaks: rivers, roads, ploughed strips, towns
-- **v2.4** Season statistics and a time-lapse on the map
-- **v2.5** Installable web app with offline map
-- **v2.6** Public deployment and open API
+- ~~A new interface~~ done in v2.3
+- **v2.4** Land cover and fire breaks: rivers, roads, ploughed strips, towns
+- **v2.5** Season statistics and a time-lapse on the map
+- **v2.6** Installable web app with offline map
+- **v2.7** Public deployment and open API
 
 ## Author
 
