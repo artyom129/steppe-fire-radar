@@ -10,7 +10,7 @@
 - Hourly weather at each fire from Open-Meteo and the CSIRO grassland fire model (Cheney et al. 1998), turned into +1, +3, +6 and +12 hour zones shaped by the wind
 - Grass dryness from MODIS satellite greenness against each area's five-year range, using only images already published at forecast time
 - 13 379 settlements and the 20 current regions, each village with an arrival time
-- A full-screen WebGL map (MapLibre GL 6) in Kazakh, Russian and English with glowing hotspots, floating panels and a phone bottom sheet, plus "check my location"
+- A full-screen WebGL map (MapLibre GL 6) in Kazakh, Russian and English: plain panels that state the arrival time for each village, a phone bottom sheet, and "check my location"
 - A Telegram bot written against the Bot API directly: subscribe a village or a pin, get one message per fire when the danger grows
 - A replay of the June 2023 Semey Ormany fire, scored only against later satellite observations
 

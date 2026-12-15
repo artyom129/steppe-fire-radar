@@ -16,13 +16,14 @@ const T = {
     mineNear: (d) => `Пожар в ${d} км от вас. Прогноз на 12 часов сюда не доходит.`,
     mineFar: (d) => `Ближайший пожар в ${d} км, прогноз сюда не доходит.`,
     disclaimer: "Оценка по спутникам и модели, не замена МЧС. Видите огонь, звоните 112.", sources: "Данные:",
-    statusLive: (t) => `Спутники, обновлено в ${t}`, statusDemo: "Демо-сценарий", statusReplay: "Повтор июня 2023",
+    updatedAt: (t) => `Данные спутников на ${t}.`, inHours: (h) => `через ${h} ч`,
+    fireLine: (n, ago) => `${n}, последний снимок ${ago}.`, satShort: "по снимку MODIS",
     loading: "Загружаю спутниковые данные…",
     warming: "Первая загрузка со спутников ещё идёт. Обновлю страницу сама через минуту.",
     failed: "Сервер не ответил. Проверьте соединение, страница попробует снова через минуту.",
     demoBanner: "Демо: настоящие сёла, а пожары и погода выдуманы. Так радар выглядит в жаркий ветреный августовский день.",
-    bigUnit: (n) => `${plural(n, "село", "села", "сёл")} в зоне огня`,
-    subRisk: (f) => `в ближайшие 12 часов. Активных пожаров: ${f}.`,
+    bigUnit: (n) => `${plural(n, "село", "села", "сёл")} ${n % 10 === 1 && n % 100 !== 11 ? "может" : "могут"} оказаться в зоне огня в ближайшие 12 часов.`,
+    subRisk: (f) => `Активных пожаров: ${f}.`,
     leadCalm: "Сёлам ничего не угрожает",
     subCalm: (f) => `Активных пожаров: ${f}. Прогноз огня на 12 часов не доходит до сёл.`,
     subSnow: (f) => `Очагов на снимках: ${f}. Земля под снегом, огонь по степи не пойдёт.`,
@@ -70,13 +71,14 @@ const T = {
     mineNear: (d) => `Өрт сізден ${d} км жерде. 12 сағаттық болжам мұнда жетпейді.`,
     mineFar: (d) => `Ең жақын өрт ${d} км жерде, болжам мұнда жетпейді.`,
     disclaimer: "Спутник пен модель бойынша бағалау, ТЖМ-ді алмастырмайды. Өрт көрсеңіз, 112-ге қоңырау шалыңыз.", sources: "Деректер:",
-    statusLive: (t) => `Спутниктер, ${t} жаңартылды`, statusDemo: "Демо-сценарий", statusReplay: "2023 жылғы маусым қайталауы",
+    updatedAt: (t) => `Спутник деректері ${t} кезіне.`, inHours: (h) => `${h} сағаттан кейін`,
+    fireLine: (n, ago) => `${n}, соңғы сурет ${ago}.`, satShort: "MODIS суреті бойынша",
     loading: "Спутник деректері жүктелуде…",
     warming: "Спутниктен алғашқы жүктеу әлі жүріп жатыр. Бет бір минуттан кейін өзі жаңарады.",
     failed: "Сервер жауап бермеді. Байланысты тексеріңіз, бет бір минуттан кейін қайта тырысады.",
     demoBanner: "Демо: ауылдар шын, ал өрт пен ауа райы ойдан алынған. Радар ыстық әрі желді тамыз күнінде осылай көрінеді.",
-    bigUnit: () => "ауыл өрт аймағында",
-    subRisk: (f) => `алдағы 12 сағатта. Белсенді өрттер: ${f}.`,
+    bigUnit: () => "ауыл алдағы 12 сағатта өрт аймағына түсуі мүмкін.",
+    subRisk: (f) => `Белсенді өрттер: ${f}.`,
     leadCalm: "Ауылдарға қауіп жоқ",
     subCalm: (f) => `Белсенді өрттер: ${f}. 12 сағаттық болжам ауылдарға жетпейді.`,
     subSnow: (f) => `Суреттердегі ошақтар: ${f}. Жер қар астында, өрт далаға таралмайды.`,
@@ -124,13 +126,14 @@ const T = {
     mineNear: (d) => `Fire ${d} km from you. The 12-hour forecast does not reach you.`,
     mineFar: (d) => `The nearest fire is ${d} km away; the forecast does not reach you.`,
     disclaimer: "An estimate from satellites and a model, not a replacement for emergency services. If you see fire, call 112.", sources: "Data:",
-    statusLive: (t) => `Satellites, updated at ${t}`, statusDemo: "Demo scenario", statusReplay: "Replay of June 2023",
+    updatedAt: (t) => `Satellite data as of ${t}.`, inHours: (h) => `in ${h} h`,
+    fireLine: (n, ago) => `${n}, latest image ${ago}.`, satShort: "from MODIS",
     loading: "Loading satellite data…",
     warming: "The first satellite download is still running. The page will refresh itself in a minute.",
     failed: "The server did not answer. Check your connection; the page will retry in a minute.",
     demoBanner: "Demo: the villages are real, the fires and weather are made up. This is the radar on a hot, windy August afternoon.",
-    bigUnit: (n) => `${n === 1 ? "village" : "villages"} in the fire's path`,
-    subRisk: (f) => `within 12 hours. Active fires: ${f}.`,
+    bigUnit: (n) => `${n === 1 ? "village" : "villages"} could be in the fire's path within 12 hours.`,
+    subRisk: (f) => `Active fires: ${f}.`,
     leadCalm: "No village is in the fire's path",
     subCalm: (f) => `Active fires: ${f}. The 12-hour forecast does not reach any village.`,
     subSnow: (f) => `Hotspots on the images: ${f}. The ground is under snow, fire will not run across the steppe.`,
@@ -261,16 +264,10 @@ function baseStyle(lang) {
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
       omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
-      relief: { type: "raster", tiles: ["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 6 },
     },
     sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.8, 5, 0.3, 7, 0] },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#0d110e" } },
-      {
-        id: "relief", type: "raster", source: "relief",
-        paint: { "raster-saturation": -0.35, "raster-brightness-max": 0.34, "raster-contrast": 0.12, "raster-hue-rotate": 18,
-          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 3, 1, 8, 0.35] },
-      },
+      { id: "bg", type: "background", paint: { "background-color": "#151a14" } },
       { id: "water", type: "fill", source: "omt", "source-layer": "water", paint: { "fill-color": "#0b1a1f", "fill-opacity": 0.92 } },
       { id: "rivers", type: "line", source: "omt", "source-layer": "waterway", minzoom: 6, paint: { "line-color": "#123039", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 12, 2] } },
       { id: "roads", type: "line", source: "omt", "source-layer": "transportation", minzoom: 7,
@@ -326,12 +323,9 @@ map.once("style.load", () => {
   map.addLayer({ id: "burn", type: "circle", source: "burn",
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.2, 11, 4], "circle-color": ["case", ["get", "fresh"], "#ff6a2a", "#5a3020"],
       "circle-opacity": ["case", ["get", "fresh"], 0.9, 0.55], "circle-blur": 0.3 } });
-  map.addLayer({ id: "hot-halo", type: "circle", source: "hot",
-    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 16, 8, 30, 12, 46], "circle-color": ["case", ["get", "industrial"], "#3d6f86", "#b3260f"],
-      "circle-blur": 1, "circle-opacity": 0.35 } });
   map.addLayer({ id: "hot-glow", type: "circle", source: "hot",
-    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 7, 8, 14, 12, 24], "circle-color": ["case", ["get", "industrial"], "#7db6cf", "#ff6a1f"],
-      "circle-blur": 0.8, "circle-opacity": 0.55 } });
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 5, 8, 9, 12, 16], "circle-color": ["case", ["get", "industrial"], "#7db6cf", "#ff6a1f"],
+      "circle-blur": 0.7, "circle-opacity": 0.45 } });
   map.addLayer({ id: "hot-core", type: "circle", source: "hot", minzoom: 6,
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 1.6, 8, 3, 12, 5], "circle-color": ["case", ["get", "industrial"], "#cfe9f5", "#ffe2b0"],
       "circle-stroke-color": ["case", ["get", "industrial"], "#7db6cf", "#ff4a2b"], "circle-stroke-width": 1 } });
@@ -355,24 +349,9 @@ map.once("style.load", () => {
   fetch("/api/border").then((r) => r.json()).then((g) => map.getSource("border").setData(g)).catch(() => {});
   fetch("/api/regions").then((r) => r.json()).then((g) => map.getSource("regions").setData(g)).catch(() => {});
   mapReady = true;
-  pulse();
   drawMap();
 });
 map.on("zoomend", () => drawConeLabels());
-
-// one quiet, steady pulse on the hotspots: heat seen from orbit
-function pulse() {
-  if (REDUCED) return;
-  const start = performance.now();
-  const step = (now) => {
-    if (!document.hidden && map.getLayer("hot-glow")) {
-      const s = (Math.sin(((now - start) / 1600) * Math.PI * 2) + 1) / 2;
-      map.setPaintProperty("hot-glow", "circle-opacity", 0.3 + 0.35 * s);
-    }
-    setTimeout(() => requestAnimationFrame(step), 70);
-  };
-  requestAnimationFrame(step);
-}
 
 function arrive(bounds) {
   if (state.arrived) return;
@@ -459,17 +438,6 @@ function allThreats() {
   return out.sort((a, b) => RANK[a.level] - RANK[b.level] || a.distance_km - b.distance_km).slice(0, 60);
 }
 
-function countUp(el, to) {
-  if (REDUCED || to < 2) { el.textContent = String(to); return; }
-  const start = performance.now(), dur = 700;
-  const step = (now) => {
-    const p = Math.min(1, (now - start) / dur);
-    el.textContent = String(Math.round(to * (1 - (1 - p) ** 3)));
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 function renderSummary() {
   const s = state.snap, L10n = t();
   const box = $("#summary");
@@ -477,22 +445,25 @@ function renderSummary() {
   const atRisk = allThreats().filter((v) => v.level !== "near").length;
   const allStopped = fires.length > 0 && fires.every((f) => f.stopped_by);
   if (atRisk) {
-    box.innerHTML = `<p class="big hot" id="big"></p><p class="big-unit">${esc(L10n.bigUnit(atRisk))}</p><p class="sub">${esc(L10n.subRisk(fires.length))}</p>`;
-    countUp($("#big"), atRisk);
+    box.innerHTML = `<p class="big"><span class="n">${atRisk}</span> ${esc(L10n.bigUnit(atRisk))}</p><p class="sub">${esc(L10n.subRisk(fires.length))} ${esc(updatedLine())}</p>`;
   } else if (fires.length) {
-    box.innerHTML = `<p class="calm">${esc(L10n.leadCalm)}</p><p class="sub">${esc(allStopped ? L10n.subSnow(fires.length) : L10n.subCalm(fires.length))}</p>`;
+    box.innerHTML = `<p class="calm">${esc(L10n.leadCalm)}</p><p class="sub">${esc(allStopped ? L10n.subSnow(fires.length) : L10n.subCalm(fires.length))} ${esc(updatedLine())}</p>`;
   } else {
-    box.innerHTML = `<p class="calm">${esc(L10n.leadNone)}</p><p class="sub">${esc(L10n.subNone)}</p>
+    box.innerHTML = `<p class="calm">${esc(L10n.leadNone)}</p><p class="sub">${esc(L10n.subNone)} ${esc(updatedLine())}</p>
       ${state.source === "live" ? `<div class="actions"><button class="btn primary" data-go="replay">${esc(L10n.showReplay)}</button><button class="btn" data-go="demo">${esc(L10n.showDemo)}</button></div>` : ""}`;
     box.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => setSource(b.dataset.go)));
   }
 }
 
+function updatedLine() {
+  return state.source === "live" && state.snap?.generated_at ? t().updatedAt(clock(state.snap.generated_at)) : "";
+}
+
 function etaCell(v, last) {
   const L10n = t();
-  if (v.level === "near") return `<span class="eta near"><b>${esc(L10n.near)}</b></span>`;
+  if (v.level === "near") return `<span class="eta near">${esc(L10n.near)}</span>`;
   const at = new Date(new Date(last).getTime() + v.eta_hours * 3600e3).toISOString();
-  return `<span class="eta ${v.level}"><b>+${v.eta_hours} ${esc(L10n.h)}</b><small>${esc(L10n.by(clock(at)))}</small></span>`;
+  return `<span class="eta ${v.level}">${esc(L10n.by(clock(at)))}</span>`;
 }
 
 function renderList() {
@@ -531,18 +502,16 @@ function renderDetail(fire) {
   const L10n = t();
   const marks = (state.snap.horizons || [1, 3, 6, 12]).map((h) => fire.steps[h - 1]).filter(Boolean);
   const hours = marks.map((s) => `<div class="hour h${s.hour}">
-      <span class="plus">+${s.hour} ${esc(L10n.h)}</span>
-      <span class="at">${esc(clock(s.at))}</span>
+      <span class="at">${esc(clock(s.at))}<span class="in">${esc(L10n.inHours(s.hour))}</span></span>
       <span class="ros">${esc(L10n.fire)} ${esc(L10n.spread(num(s.ros_kmh)))}</span>
       <span class="wx">${arrow(s.weather.wind_from_deg + 180)}${esc(L10n.wind(Math.round(s.weather.wind_kmh)))}</span>
       <span class="wx">${esc(L10n.temp(Math.round(s.weather.temp_c)))}, ${esc(L10n.rh(s.weather.rh))}</span></div>`).join("");
   const threats = fire.threats.slice(0, 30);
-  const chips = [L10n.hotspots(fire.hotspot_count), L10n.ago(fire.age_hours)];
-  if (fire.stopped_by) chips.push(L10n.stopped[fire.stopped_by]);
+  const line = L10n.fireLine(L10n.hotspots(fire.hotspot_count), L10n.ago(fire.age_hours)) + (fire.stopped_by ? ` ${L10n.stopped[fire.stopped_by]}.` : "");
   $("#detail-view").innerHTML = `
     <button class="back" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${esc(L10n.back)}</button>
     <h2 class="detail-title">${esc(fire.industrial ? L10n.industrial : regionName(fire.region))}</h2>
-    <div class="chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}${fire.curing_source === "satellite" ? `<span class="chip sat">MODIS</span>` : ""}</div>
+    <p class="meta">${esc(line)}</p>
     ${fire.industrial ? `<p class="note">${esc(L10n.industrialNote)}</p>` : `<div class="hours">${hours}</div>`}
     <dl class="facts">
       <div><dt>${esc(L10n.facts.seen)}</dt><dd>${esc(dayClock(fire.last_seen))}</dd></div>
@@ -551,7 +520,7 @@ function renderDetail(fire) {
       <div><dt>${esc(L10n.facts.area)}</dt><dd>${esc(num(fire.area_km2))} km²</dd></div>
       ${fire.curing != null ? `<div class="wide"><dt>${esc(L10n.facts.curing)}</dt><dd>${esc(curingText(fire))}</dd></div>` : ""}
     </dl>
-    ${fire.industrial ? "" : `<h3 class="label">${esc(L10n.threatsHere)}</h3>
+    ${fire.industrial ? "" : `<h3 class="h">${esc(L10n.threatsHere)}</h3>
     <ol class="rows">${threats.length ? threats.map((v) => `<li><div class="row">${etaCell(v, fire.last_seen)}
       <span><span class="name">${esc(placeName(v))}</span></span><span class="km">${esc(L10n.km(num(v.distance_km)))}</span></div></li>`).join("") : `<li class="empty">${esc(L10n.noThreats)}</li>`}</ol>
     <details class="note"><summary>${esc(L10n.howTitle)}</summary><p>${esc(L10n.model)}</p></details>`}`;
@@ -630,22 +599,22 @@ function renderReplayPanel() {
   $("#replay-view").innerHTML = `
     <h2 class="rp-title">${esc(d.event.title[state.lang])}</h2>
     <p class="rp-facts">${esc(R.facts)}</p>
-    <h3 class="label">${esc(R.fuelLabel)}</h3>
+    <h3 class="h">${esc(R.fuelLabel)}</h3>
     <div class="seg rp-fuel" role="group" aria-label="${esc(R.fuelLabel)}">
       ${Object.entries(fuels).map(([k, label]) => `<button data-variant="${k}" aria-pressed="${state.replay.variant === k}">${esc(label)}</button>`).join("")}
     </div>
     <div class="rp-score">
-      <p class="big"><span class="hotnum" id="rp-big"></span><span class="of"> / ${score.reached}</span></p>
+      <p class="big"><span class="n">${score.warned}</span> <span class="of">/ ${score.reached}</span></p>
       <p class="sub">${esc(R.leadSub)}</p>
       <p class="sub">${esc(lead != null ? R.median(num(lead), num(Math.max(0, lead - score.firms_delay_hours))) : R.noLead)}</p>
       <p class="sub">${esc(R.unseen(score.unseen))} ${esc(R.falseAlarms(score.false_alarm))}</p>
     </div>
-    <h3 class="label">${esc(R.outcomes)}</h3>
+    <h3 class="h">${esc(R.outcomes)}</h3>
     <ol class="rows outcomes">${score.villages.filter((v) => v.outcome !== "false_alarm").map((v) => `<li><button class="row" data-reached="${esc(v.reached_at)}" data-lat="${v.lat}" data-lon="${v.lon}">
-      <span class="eta ${v.outcome}"><b>${esc(v.outcome === "warned" ? R.outcome.warned(num(v.lead_hours)) : R.outcome[v.outcome])}</b></span>
+      <span class="eta ${v.outcome}">${esc(v.outcome === "warned" ? R.outcome.warned(num(v.lead_hours)) : R.outcome[v.outcome])}</span>
       <span><span class="name">${esc(placeName(v))}</span><br><span class="where">${esc(R.reachedAt(dayClock(v.reached_at)))}</span></span>
       <span></span></button></li>`).join("")}</ol>
-    <h3 class="label">${esc(R.experiments)}</h3>
+    <h3 class="h">${esc(R.experiments)}</h3>
     <table class="rp-table">
       <thead><tr><th>${esc(R.colHorizon)}</th><th>${esc(R.colFuel)}</th><th>${esc(R.colWarned)}</th><th>${esc(R.colFalse)}</th></tr></thead>
       <tbody>${d.experiments.map((e) => `<tr class="${e.key === state.replay.variant ? "on" : ""}">
@@ -653,7 +622,6 @@ function renderReplayPanel() {
         <td>${e.warned} / ${e.reached}</td><td>${e.false_alarm}</td></tr>`).join("")}</tbody>
     </table>
     <details class="note"><summary>${esc(L10n.howTitle)}</summary><p>${esc(L10n.model)}</p></details>`;
-  countUp($("#rp-big"), score.warned);
   $("#replay-view").querySelectorAll("[data-variant]").forEach((b) => b.addEventListener("click", () => {
     state.replay.variant = b.dataset.variant;
     renderReplayPanel();
@@ -729,18 +697,12 @@ function applyStatic() {
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = L10n[el.dataset.i18n]; });
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.source === state.source)));
-  $("#legend-unit").textContent = L10n.h;
   const replay = state.source === "replay";
   $("#timeline").hidden = !replay;
   const banner = $("#banner");
   const text = state.source === "demo" ? L10n.demoBanner : replay ? L10n.rp.banner : "";
   banner.hidden = !text;
   banner.textContent = text;
-  const status = $("#status");
-  status.className = `status ${state.source}`;
-  $("#status-text").textContent = state.source === "live"
-    ? (state.snap?.generated_at ? L10n.statusLive(clock(state.snap.generated_at)) : L10n.loading)
-    : state.source === "demo" ? L10n.statusDemo : L10n.statusReplay;
   if (mapReady) for (const id of ["village", "town", "city"]) map.setLayoutProperty(id, "text-field", labelField(state.lang));
 }
 
