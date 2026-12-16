@@ -1,6 +1,6 @@
 [project]
 name = "steppe-fire-radar"
-version = "3.0.0"
+version = "4.0.0"
 description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
 readme = "README.md"
 license = "MIT"
@@ -13,10 +13,13 @@ dependencies = [
   "pydantic==2.14.4",
   "shapely==2.2.0",
   "numpy==2.5.5",
+  "numba==0.68.1",
+  "contourpy==1.4.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.7"]
+build = ["rasterio==1.5.2"]
 
 [build-system]
 requires = ["setuptools>=84"]

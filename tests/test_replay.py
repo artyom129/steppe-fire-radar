@@ -37,12 +37,17 @@ def test_score_outcomes(atlas):
 
 
 @pytest.mark.parametrize(
-    ("curing", "satellite", "warned", "lead", "false_alarms"),
-    [(None, False, 0, None, 12), (None, True, 2, 14.7, 27), (100, False, 3, 14.7, 60)],
-    ids=["calendar", "satellite", "dry"],
+    ("curing", "satellite", "landcover", "warned", "lead", "false_alarms"),
+    [
+        (None, True, False, 2, 14.7, 31),  # v3.0: one ellipse over dry grass everywhere
+        (None, False, True, 0, None, 17),
+        (None, True, True, 3, 14.7, 22),  # v4.0 default
+        (100, False, True, 5, 14.7, 71),
+    ],
+    ids=["v3-ellipse", "calendar", "satellite", "dry"],
 )
-def test_abay_2023_known_answer(atlas, curing, satellite, warned, lead, false_alarms):
-    result = replay.run(atlas, curing=curing, satellite=satellite)
+def test_abay_2023_known_answer(atlas, curing, satellite, landcover, warned, lead, false_alarms):
+    result = replay.run(atlas, curing=curing, satellite=satellite, landcover=landcover)
     score = result["score"]
     assert score["reached"] == 9
     assert score["unseen"] == 3

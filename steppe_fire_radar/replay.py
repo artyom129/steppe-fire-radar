@@ -97,11 +97,15 @@ def _lite(fire: dict) -> dict:
         "level": fire["level"],
         "hotspot_count": fire["hotspot_count"],
         "last_seen": fire["last_seen"],
-        "cones": fire["cones"],
+        # the map draws "polygons"; the single outer "ring" is kept only where there are none
+        "cones": [{k: v for k, v in c.items() if k != "ring" or not c.get("polygons")} for c in fire["cones"]],
         "steps": fire["steps"][:1],
         "curing": fire["curing"],
         "curing_source": fire["curing_source"],
         "curing_image": fire["curing_image"],
+        "model": fire["model"],
+        "cover": fire["cover"],
+        "cover_mix": fire["cover_mix"],
         "threats": [
             {k: t[k] for k in ("id", "name", "name_kk", "name_ru", "lat", "lon", "level", "eta_hours", "distance_km")}
             for t in fire["threats"]
@@ -111,19 +115,33 @@ def _lite(fire: dict) -> dict:
 
 
 def run(
-    atlas: Atlas, curing: float | None = None, horizons: tuple[int, ...] = HORIZONS, satellite: bool = False
+    atlas: Atlas,
+    curing: float | None = None,
+    horizons: tuple[int, ...] = HORIZONS,
+    satellite: bool = False,
+    landcover: bool = True,
 ) -> dict:
     hotspots = load_hotspots()
     points, series = load_weather()
     lookup = _lookup(points, series)
-    greenness = GreennessGrid.load(REPLAY_DIR / "greenness.json.gz").curing_at if satellite else None
+    grid = GreennessGrid.load(REPLAY_DIR / "greenness.json.gz") if satellite else None
     frames = []
     warned: dict[str, tuple[datetime, int]] = {}
     for t in passes(hotspots):
         seen = [h for h in hotspots if h.acquired <= t]
         history = [h for h in seen if t - h.acquired <= timedelta(days=5)]
         snap = analyze(
-            seen, history, lookup, atlas, t, source="replay", curing=curing, horizons=horizons, curing_lookup=greenness
+            seen,
+            history,
+            lookup,
+            atlas,
+            t,
+            source="replay",
+            curing=curing,
+            horizons=horizons,
+            curing_lookup=grid.curing_at if grid else None,
+            curing_field=grid.curing_field if grid else None,
+            landcover=landcover,
         )
         if not snap["fires"]:
             continue
@@ -204,11 +222,11 @@ def _first(ordered: list[Hotspot], mask) -> datetime | None:
 
 
 EXPERIMENTS = [
-    {"key": "v2.0", "horizons": (1, 2, 3), "curing": None, "fuel": "calendar"},
-    {"key": "v2.0-dry", "horizons": (1, 2, 3), "curing": 100, "fuel": "dry"},
-    {"key": "calendar", "horizons": HORIZONS, "curing": None, "fuel": "calendar"},
-    {"key": "satellite", "horizons": HORIZONS, "curing": None, "fuel": "satellite"},
-    {"key": "dry", "horizons": HORIZONS, "curing": 100, "fuel": "dry"},
+    {"key": "v2.0", "horizons": (1, 2, 3), "curing": None, "fuel": "calendar", "model": "ellipse"},
+    {"key": "v3.0", "horizons": HORIZONS, "curing": None, "fuel": "satellite", "model": "ellipse"},
+    {"key": "calendar", "horizons": HORIZONS, "curing": None, "fuel": "calendar", "model": "landcover"},
+    {"key": "satellite", "horizons": HORIZONS, "curing": None, "fuel": "satellite", "model": "landcover"},
+    {"key": "dry", "horizons": HORIZONS, "curing": 100, "fuel": "dry", "model": "landcover"},
 ]
 VARIANTS = ("calendar", "satellite", "dry")
 DEFAULT_VARIANT = "satellite"
@@ -222,7 +240,13 @@ def _headline(score: dict) -> dict:
 def report(atlas: Atlas) -> dict:
     """Everything the replay page needs: hotspots, frames for both fuel assumptions, scores, experiments."""
     runs = {
-        e["key"]: run(atlas, curing=e["curing"], horizons=e["horizons"], satellite=e["fuel"] == "satellite")
+        e["key"]: run(
+            atlas,
+            curing=e["curing"],
+            horizons=e["horizons"],
+            satellite=e["fuel"] == "satellite",
+            landcover=e["model"] == "landcover",
+        )
         for e in EXPERIMENTS
     }
     hotspots = load_hotspots()
@@ -237,6 +261,7 @@ def report(atlas: Atlas) -> dict:
                 "horizons": list(e["horizons"]),
                 "curing": e["curing"],
                 "fuel": e["fuel"],
+                "model": e["model"],
                 **_headline(runs[e["key"]]["score"]),
             }
             for e in EXPERIMENTS

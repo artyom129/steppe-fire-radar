@@ -2,6 +2,7 @@ import math
 from datetime import UTC, datetime
 
 import httpx2 as httpx
+import numpy as np
 import pytest
 
 from steppe_fire_radar import greenness
@@ -53,6 +54,15 @@ def test_grid_uses_only_published_images():
     assert after == (20.0, "2023-05-25")  # RG 0.875 gives 12.5 %, raised to the 20 % floor
     assert g.curing_at(50.55, 80.85, datetime(2023, 5, 1, tzinfo=UTC)) is None  # nothing published yet
     assert g.curing_at(52.0, 80.85, datetime(2023, 6, 8, tzinfo=UTC)) is None  # outside the grid
+
+
+def test_curing_field_matches_point_lookup():
+    g = GreennessGrid(_grid())
+    when = datetime(2023, 6, 8, tzinfo=UTC)
+    field = g.curing_field(np.array([50.55, 52.0]), np.array([80.85, 80.9]), when)
+    assert field[0, 0] == g.curing_at(50.55, 80.85, when)[0]
+    assert np.isnan(field[1]).all()  # outside the grid
+    assert g.curing_field(np.array([50.55]), np.array([80.85]), datetime(2023, 5, 1, tzinfo=UTC)) is None
 
 
 def test_bundled_replay_grid_covers_the_fire():

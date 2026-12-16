@@ -39,7 +39,8 @@ const T = {
     curingSat: (v, d) => `${v}%, по снимку MODIS от ${d}`, curingCal: (v) => `${v}%, по календарю`, curingFixed: (v) => `${v}%, задано`,
     threatsHere: "Сёла рядом с этим пожаром", noThreats: "Рядом с этим пожаром сёл нет.",
     howTitle: "Как считается прогноз",
-    model: "Скорость фронта считается по модели пастбищ CSIRO (Cheney и др., 1998): ветер, температура, влажность и сухость травы. Огонь растёт эллипсом по ветру. Зоны строятся на 1, 3, 6 и 12 часов от последнего снимка, потому что следующий пролёт спутника бывает через 11 часов.",
+    model: "Для каждой клетки карты размером около 440 на 290 м известно, что на ней растёт (ESA WorldCover 2021). Степь, кустарник, пашня и камыш горят по модели пастбищ CSIRO (Cheney и др., 1998), лес по канадской модели FBP C-3 или по траве под деревьями, если так выходит быстрее. Вода, города и снег огонь не пропускают. Время прихода огня в каждую клетку считается с ветром, температурой и влажностью каждого часа. Зоны строятся на 1, 3, 6 и 12 часов от последнего снимка, потому что следующий пролёт спутника бывает через 11 часов.",
+    facts_cover: "Что горит по пути", cover: { forest: "лес", shrub: "кустарник", grass: "степь", crop: "пашня", built: "застройка", sparse: "редкая трава", snow: "снег", water: "вода", wetland: "камыш", moss: "мох", unknown: "нет данных" },
     industrialNote: "Эта точка горячая несколько дней подряд. Скорее всего, это факел или завод, а не пожар, поэтому прогноз не строится.",
     wind: (v) => `ветер ${v}`, temp: (t) => `${t}°`, rh: (r) => `влажн. ${r}%`,
     rp: {
@@ -51,7 +52,7 @@ const T = {
       noLead: "Ни одно село не попало в зону прогноза раньше, чем до него дошёл огонь.",
       unseen: (n) => `${n} ${plural(n, "село", "села", "сёл")} спутник впервые увидел уже горящими.`,
       falseAlarms: (n) => `Ложных тревог: ${n}.`,
-      experiments: "Что меняли", colHorizon: "Зоны", colFuel: "Трава", colWarned: "Заранее", colFalse: "Ложные",
+      experiments: "Что меняли", colHorizon: "Зоны", colFuel: "Трава", colWarned: "Заранее", colFalse: "Ложные", colModel: "Модель", modelEllipse: "эллипс", modelCover: "по карте",
       fuelMonth: "календарь", fuelSat: "спутник", fuelCured: "сухая",
       outcomes: "Сёла, до которых дошёл огонь",
       outcome: { warned: (h) => `за ${h} ч`, missed: "пропуск", unseen: "сразу" },
@@ -94,7 +95,8 @@ const T = {
     curingSat: (v, d) => `${v}%, MODIS суреті бойынша (${d})`, curingCal: (v) => `${v}%, күнтізбе бойынша`, curingFixed: (v) => `${v}%, берілген`,
     threatsHere: "Осы өрттің маңындағы ауылдар", noThreats: "Бұл өрттің маңында ауыл жоқ.",
     howTitle: "Болжам қалай есептеледі",
-    model: "Өрт шебінің жылдамдығы CSIRO жайылым моделі бойынша есептеледі (Cheney және т.б., 1998): жел, температура, ылғалдылық және шөптің құрғақтығы. Өрт жел бойымен эллипс болып өседі. Аймақтар соңғы суреттен 1, 3, 6 және 12 сағатқа салынады, өйткені спутник келесі рет 11 сағаттан кейін өтуі мүмкін.",
+    model: "Картаның шамамен 440 × 290 м әр торында не өсетіні белгілі (ESA WorldCover 2021). Дала, бұта, егістік пен қамыс CSIRO жайылым моделі бойынша жанады (Cheney және т.б., 1998), орман канадалық FBP C-3 моделі бойынша немесе ағаш астындағы шөп бойынша, қайсысы жылдам болса. Су, қала мен қар өртті өткізбейді. Өрттің әр торға жету уақыты әр сағаттың желі, температурасы мен ылғалдылығымен есептеледі. Аймақтар соңғы суреттен 1, 3, 6 және 12 сағатқа салынады, өйткені спутник келесі рет 11 сағаттан кейін өтуі мүмкін.",
+    facts_cover: "Өрт жолында не бар", cover: { forest: "орман", shrub: "бұта", grass: "дала", crop: "егістік", built: "құрылыс", sparse: "сирек шөп", snow: "қар", water: "су", wetland: "қамыс", moss: "мүк", unknown: "дерек жоқ" },
     industrialNote: "Бұл нүкте бірнеше күн қатарынан ыстық. Бұл өрт емес, алау немесе зауыт болуы ықтимал, сондықтан болжам жасалмайды.",
     wind: (v) => `жел ${v}`, temp: (t) => `${t}°`, rh: (r) => `ылғ. ${r}%`,
     rp: {
@@ -106,7 +108,7 @@ const T = {
       noLead: "Өрт жеткенге дейін бірде-бір ауыл болжам аймағына түспеді.",
       unseen: (n) => `${n} ауылды спутник алғаш рет жанып жатқанда көрді.`,
       falseAlarms: (n) => `Жалған дабылдар: ${n}.`,
-      experiments: "Не өзгерттік", colHorizon: "Аймақтар", colFuel: "Шөп", colWarned: "Алдын ала", colFalse: "Жалған",
+      experiments: "Не өзгерттік", colHorizon: "Аймақтар", colFuel: "Шөп", colWarned: "Алдын ала", colFalse: "Жалған", colModel: "Модель", modelEllipse: "эллипс", modelCover: "карта бойынша",
       fuelMonth: "күнтізбе", fuelSat: "спутник", fuelCured: "құрғақ",
       outcomes: "Өрт жеткен ауылдар",
       outcome: { warned: (h) => `${h} сағ бұрын`, missed: "өткізілді", unseen: "бірден" },
@@ -149,7 +151,8 @@ const T = {
     curingSat: (v, d) => `${v}%, from the MODIS image of ${d}`, curingCal: (v) => `${v}%, by month`, curingFixed: (v) => `${v}%, fixed`,
     threatsHere: "Villages near this fire", noThreats: "There are no villages near this fire.",
     howTitle: "How the forecast works",
-    model: "Front speed comes from the CSIRO grassland model (Cheney et al., 1998): wind, temperature, humidity and grass dryness. The fire grows as an ellipse along the wind. Zones are drawn for 1, 3, 6 and 12 hours after the latest image, because the next satellite pass can be 11 hours away.",
+    model: "Every map cell, about 440 by 290 m, knows what grows on it (ESA WorldCover 2021). Steppe, shrubs, cropland and reeds burn by the CSIRO grassland model (Cheney et al., 1998), forest by the Canadian FBP C-3 model or by the grass under the trees, whichever is faster. Water, towns and snow stop the fire. The arrival time of the fire in every cell uses each hour's wind, temperature and humidity. Zones are drawn for 1, 3, 6 and 12 hours after the latest image, because the next satellite pass can be 11 hours away.",
+    facts_cover: "What burns on the way", cover: { forest: "forest", shrub: "shrubs", grass: "steppe", crop: "cropland", built: "built-up", sparse: "sparse grass", snow: "snow", water: "water", wetland: "reeds", moss: "moss", unknown: "no data" },
     industrialNote: "This spot has been hot for several days in a row. It is most likely a gas flare or a plant, not a wildfire, so no forecast is made.",
     wind: (v) => `wind ${v}`, temp: (t) => `${t}°`, rh: (r) => `RH ${r}%`,
     rp: {
@@ -161,7 +164,7 @@ const T = {
       noLead: "No village was inside a forecast zone before the fire reached it.",
       unseen: (n) => `${n} ${n === 1 ? "village was" : "villages were"} first seen by the satellite already burning.`,
       falseAlarms: (n) => `False alarms: ${n}.`,
-      experiments: "What we changed", colHorizon: "Zones", colFuel: "Grass", colWarned: "Warned", colFalse: "False",
+      experiments: "What we changed", colHorizon: "Zones", colFuel: "Grass", colWarned: "Warned", colFalse: "False", colModel: "Model", modelEllipse: "ellipse", modelCover: "land cover",
       fuelMonth: "calendar", fuelSat: "satellite", fuelCured: "dry",
       outcomes: "Villages the fire reached",
       outcome: { warned: (h) => `${h} h ahead`, missed: "missed", unseen: "at once" },
@@ -369,7 +372,7 @@ function drawMap() {
   for (const fire of fires) {
     const focus = !state.selected || state.selected === fire.id;
     for (const cone of [...fire.cones].reverse()) {
-      cones.push({ type: "Feature", properties: { fire: fire.id, hour: cone.hour, focus }, geometry: { type: "Polygon", coordinates: [cone.ring] } });
+      cones.push({ type: "Feature", properties: { fire: fire.id, hour: cone.hour, focus }, geometry: coneGeometry(cone) });
     }
     for (const h of fire.hotspots || []) {
       hot.push({ type: "Feature", properties: { fire: fire.id, industrial: !!fire.industrial }, geometry: { type: "Point", coordinates: [h.lon, h.lat] } });
@@ -387,6 +390,14 @@ function drawMap() {
   map.getSource("villages").setData(featureCollection(villages));
   if (state.source !== "replay") map.getSource("burn").setData(EMPTY);
   drawConeLabels();
+}
+
+function coneGeometry(cone) {
+  return cone.polygons?.length ? { type: "MultiPolygon", coordinates: cone.polygons } : { type: "Polygon", coordinates: [cone.ring] };
+}
+
+function coneOutline(cone) {
+  return cone.polygons?.length ? cone.polygons.flatMap((p) => p[0]) : cone.ring;
 }
 
 function farthestPoint(ring, lat, lon) {
@@ -415,7 +426,7 @@ function drawConeLabels() {
       const el = document.createElement("div");
       el.className = `cone-label h${cone.hour}`;
       el.textContent = clock(cone.at);
-      coneMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(farthestPoint(cone.ring, fire.lat, fire.lon)).addTo(map));
+      coneMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(farthestPoint(coneOutline(cone), fire.lat, fire.lon)).addTo(map));
     }
   }
 }
@@ -424,7 +435,7 @@ function flyToFire(fire, village) {
   if (!mapReady) return;
   if (village) return map.flyTo({ center: [village.lon, village.lat], zoom: 11, padding: panelPadding(), duration: REDUCED ? 0 : 1200 });
   const outer = fire.cones.at(-1);
-  const pts = outer ? outer.ring : (fire.hotspots || []).map((h) => [h.lon, h.lat]);
+  const pts = outer ? coneOutline(outer) : (fire.hotspots || []).map((h) => [h.lon, h.lat]);
   if (!pts.length) return map.flyTo({ center: [fire.lon, fire.lat], zoom: 10, padding: panelPadding() });
   const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
   for (const p of pts) b.extend(p);
@@ -492,6 +503,12 @@ function renderList() {
   }));
 }
 
+function coverText(fire) {
+  const mix = Object.entries(fire.cover_mix || {});
+  if (!mix.length) return "";
+  return mix.slice(0, 4).map(([k, v]) => `${t().cover[k] || k} ${v}%`).join(", ");
+}
+
 function curingText(fire) {
   const L10n = t(), v = num(fire.curing, 0);
   if (fire.curing_source === "satellite") return L10n.curingSat(v, dayOnly(fire.curing_image));
@@ -519,6 +536,7 @@ function renderDetail(fire) {
       <div><dt>${esc(L10n.facts.frp)}</dt><dd>${esc(num(fire.frp_mw, 0))} MW</dd></div>
       <div><dt>${esc(L10n.facts.area)}</dt><dd>${esc(num(fire.area_km2))} km²</dd></div>
       ${fire.curing != null ? `<div class="wide"><dt>${esc(L10n.facts.curing)}</dt><dd>${esc(curingText(fire))}</dd></div>` : ""}
+      ${coverText(fire) ? `<div class="wide"><dt>${esc(L10n.facts_cover)}</dt><dd>${esc(coverText(fire))}</dd></div>` : ""}
     </dl>
     ${fire.industrial ? "" : `<h3 class="h">${esc(L10n.threatsHere)}</h3>
     <ol class="rows">${threats.length ? threats.map((v) => `<li><div class="row">${etaCell(v, fire.last_seen)}
@@ -616,9 +634,9 @@ function renderReplayPanel() {
       <span></span></button></li>`).join("")}</ol>
     <h3 class="h">${esc(R.experiments)}</h3>
     <table class="rp-table">
-      <thead><tr><th>${esc(R.colHorizon)}</th><th>${esc(R.colFuel)}</th><th>${esc(R.colWarned)}</th><th>${esc(R.colFalse)}</th></tr></thead>
+      <thead><tr><th>${esc(R.colModel)}</th><th>${esc(R.colHorizon)}</th><th>${esc(R.colFuel)}</th><th>${esc(R.colWarned)}</th><th>${esc(R.colFalse)}</th></tr></thead>
       <tbody>${d.experiments.map((e) => `<tr class="${e.key === state.replay.variant ? "on" : ""}">
-        <td>${esc(e.horizons.join("/"))} ${esc(L10n.h)}</td><td>${esc(fuelLabel(e))}</td>
+        <td>${esc(e.model === "landcover" ? R.modelCover : R.modelEllipse)}</td><td>${esc(e.horizons.join("/"))} ${esc(L10n.h)}</td><td>${esc(fuelLabel(e))}</td>
         <td>${e.warned} / ${e.reached}</td><td>${e.false_alarm}</td></tr>`).join("")}</tbody>
     </table>
     <details class="note"><summary>${esc(L10n.howTitle)}</summary><p>${esc(L10n.model)}</p></details>`;

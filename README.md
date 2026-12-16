@@ -4,10 +4,10 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-3.0.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-4.0.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-68%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-83%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
@@ -24,6 +24,20 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 ## What's new
 
 <details open>
+<summary><b>v4.0</b>, 16 December 2026: the fire sees the ground</summary>
+
+- A land cover map of all Kazakhstan in every forecast, from ESA WorldCover 2021: about 440 by 290 m per cell, bundled with the radar (2 MB)
+- Steppe, shrubs, cropland and reeds burn by the CSIRO grassland model, each at its own pace; forest by the Canadian FBP C-3 pine model or by the grass under the trees, whichever is faster
+- Rivers, lakes, towns and snow stop the fire, and a cell that is partly water or built-up burns slower
+- Zones are no longer ellipses: the radar computes when the fire reaches each cell, hour by hour with that hour's wind, and draws the 1, 3, 6 and 12 hour lines from it. They bend around lakes and leave towns out
+- Grass dryness from MODIS is taken for every cell, not once per fire
+- A town counts as threatened when the zone reaches its edge, not its centre point (0.7 km for a village, about 3.6 km for a town of 33,000)
+- The fire card says what burns on the way: "steppe 78%, cropland 19%, water 3%"
+- On the 2023 replay: 3 of 9 villages warned 14.7 hours ahead with 22 false alarms; the v3.0 ellipse had 2 of 9 with 31
+
+</details>
+
+<details>
 <summary><b>v3.0</b>, 15 December 2026: a calmer, plainer interface</summary>
 
 - The panel says things in sentences: "15 villages could be in the fire's path within 12 hours", "38 hotspots, latest image under an hour ago"
@@ -108,7 +122,8 @@ flowchart LR
     I -- no --> W["Open-Meteo<br/>wind, temp, RH, snow"]
     W --> M["CSIRO grassland model<br/>rate of spread per hour"]
     N["MODIS NDVI<br/>grass dryness"] --> M
-    M --> Z["Ellipse zones<br/>+1, +3, +6, +12 h"]
+    L["ESA WorldCover<br/>forest, steppe, fields, water, towns"] --> M
+    M --> Z["Arrival time per cell<br/>zones +1, +3, +6, +12 h"]
     G["GeoNames + OSM<br/>13 379 settlements, 20 regions"] --> V
     Z --> V["Villages in each zone<br/>with arrival time"]
     V --> UI["Map and API"]
@@ -117,21 +132,25 @@ flowchart LR
 
 Head fire speed comes from Cheney, Gould and Catchpole (1998), *Prediction of fire spread in grasslands*, for natural undisturbed pasture: a power function of the 10 m wind above 5 km/h, a linear one below it. Dead grass moisture follows McArthur (1966) from temperature and humidity; grass dryness (curing) uses the Cruz et al. (2015) function. The fire shape is an ellipse whose length-to-breadth ratio grows with wind (Taylor 1997), with the ignition point at the rear focus. Each hour uses that hour's weather, and the zone grows from the whole fire front.
 
+Since v4.0 the speed differs from cell to cell. Each cell of the bundled land cover grid (ESA WorldCover 2021 at 10 m, folded to 1/250 degree) has a main cover and the share of it that cannot burn. Grass, shrubs and reeds use natural pasture, cropland grazed pasture, sparse vegetation eaten-out pasture. Forest uses the Canadian Forest Fire Behavior Prediction System fuel type C-3 (mature pine, Forestry Canada 1992) with fine fuel moisture from temperature and humidity (Van Wagner 1987), or the grass model if the grass under the trees runs faster. Water, built-up land and snow do not burn. The arrival time of the fire in every cell comes from a shortest-path search over 368 directions (minimum travel time, Finney 2002); a step is blocked if any cell it crosses cannot burn, and the weather is that of the hour the fire leaves the cell.
+
 Grass dryness (curing) comes from satellite greenness (Burgan and Hartford 1993): the latest MODIS NDVI of the area is placed between that area's season minimum and maximum over the past five years, and dryness is 100 % minus that share. When no satellite value is ready, a month table stands in: last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
 ## Does it work? The 2023 fire, replayed
 
 On 8 June 2023 a fire started in the Semey Ormany reserve in Abay region. It burned 63,333 ha and 14 people died. The radar replays it from the FIRMS archive: at every satellite pass it sees only the hotspots and weather known at that moment, draws its zones, and is then scored against what the satellites saw later. A village counts as reached when a hotspot appears within 1 km of it.
 
-| Zones | Grass dryness | Warned in advance | Median lead | False alarms |
-|---|---|---|---|---|
-| +1/+2/+3 h (v2.0) | by month | 0 of 9 | none | 3 |
-| +1/+2/+3 h | fully dry | 0 of 9 | none | 10 |
-| +1/+3/+6/+12 h (v2.1) | by month | 0 of 9 | none | 12 |
-| +1/+3/+6/+12 h (v2.2) | **by satellite** | **2 of 9** | **14.7 h** | **27** |
-| +1/+3/+6/+12 h | fully dry | 3 of 9 | 14.7 h | 60 |
+| Model | Zones | Grass dryness | Warned in advance | Median lead | False alarms |
+|---|---|---|---|---|---|
+| ellipse (v2.0) | +1/+2/+3 h | by month | 0 of 9 | none | 8 |
+| ellipse (v3.0) | +1/+3/+6/+12 h | by satellite | 2 of 9 | 14.7 h | 31 |
+| land cover (v4.0) | +1/+3/+6/+12 h | by month | 0 of 9 | none | 17 |
+| **land cover (v4.0)** | +1/+3/+6/+12 h | **by satellite** | **3 of 9** | **14.7 h** | **22** |
+| land cover | +1/+3/+6/+12 h | fully dry | 5 of 9 | 14.7 h | 71 |
 
-<img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with satellite dryness the 12-hour zone covers Uspenka and Baryshovka 14.7 hours before the fire arrived" width="100%">
+The older rows are recomputed with the v4.0 rule that a town is threatened at its edge, so they differ a little from earlier releases (v3.0 had 27 false alarms with the centre-point rule).
+
+<img src="docs/screenshots/replay.png" alt="Replay at 14:34 on 8 June 2023: with satellite dryness the 12-hour zone covers Uspenka, Podnebesnoye and Baryshovka 14.7 hours before the fire arrived" width="100%">
 
 What the replay showed:
 
@@ -140,8 +159,11 @@ What the replay showed:
 - The MODIS image of 9 May 2023, the latest one published before the fire, put the area at 90 to 100 % dry; the calendar said 60 %. With that value Uspenka and Baryshovka would have had 14.7 hours of warning, about 11.7 after the FIRMS delay.
 - Treating all grass as fully dry warns one more village but more than doubles the false alarms, because the zones also widen around small fires that later burned out. Satellite dryness keeps the warnings and drops most of those.
 - For 3 of the 9 villages the first hotspot anywhere near them was already at the village, so no satellite system could have warned them.
+- Land cover (v4.0) cut false alarms by a third and added Podnebesnoye to the warned villages. Rivers, the Irtysh floodplain and fields now hold zones back where the ellipse ran straight through.
+- In the Semey pine forest the Canadian C-3 model alone ran at 1.2 to 1.7 km/h, while the satellites show the front moving about 2.6 km/h by day on 8 June. With C-3 alone the replay warned nobody. The grass under the pines is what carried the fire, so a forest cell takes the faster of the two.
+- On the night of 8 to 9 June the fire covered 8.6 km in 51 minutes and reached Uspenka. ERA5 shows a wind of 8 km/h that night: the squall that drove the fire is not in the weather data, and no model fed with it could predict that run.
 
-Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. Four villages were still missed, so the next step is the ground itself: land cover and fire breaks such as rivers, roads and ploughed strips.
+Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. The land cover step is done in v4.0; roads and ploughed strips, which are narrower than a map cell, come next.
 
 ## Telegram alerts
 
@@ -221,15 +243,16 @@ python -m steppe_fire_radar snapshot --demo
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) VIIRS NOAA-20, NOAA-21 | Hotspots, 375 m pixels | NASA open data |
 | [Open-Meteo](https://open-meteo.com/) | Hourly wind, temperature, humidity, snow depth | CC BY 4.0 |
 | [MODIS MOD13Q1](https://modis.ornl.gov/) via ORNL DAAC | Greenness for grass dryness, 250 m, 16-day | NASA open data |
+| [ESA WorldCover 2021](https://esa-worldcover.org/) v200 | Land cover, 10 m folded to ~440 x 290 m | CC BY 4.0 |
 | [GeoNames](https://www.geonames.org/) | Settlements with Kazakh and Russian names | CC BY 4.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions | ODbL |
 | [OpenFreeMap](https://openfreemap.org/) | Vector basemap (OpenMapTiles, OpenStreetMap data) | ODbL |
 
-`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area.
+`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area, `tools/build_landcover.py` the land cover grid (reads the WorldCover tiles' overviews over HTTP; needs `pip install -e ".[build]"`).
 
 ## Limits
 
-The radar is an estimate. Satellites pass a few times a day and FIRMS publishes with a delay of about three hours, so a small fire or one under cloud can be missed, and the zones are counted from the last pass, not from now. The fire model was fitted on Australian grassland, which burns much like the Kazakh steppe but not exactly. Roads, rivers and ploughed strips that stop a fire are not in the model yet. It does not replace emergency services: if you see fire, call 112.
+The radar is an estimate. Satellites pass a few times a day and FIRMS publishes with a delay of about three hours, so a small fire or one under cloud can be missed, and the zones are counted from the last pass, not from now. The fire model was fitted on Australian grassland, which burns much like the Kazakh steppe but not exactly. Rivers, lakes and towns now stop the fire, but roads and ploughed strips narrower than a map cell (about 300 m) are not in the model yet, and the land cover is from 2021. Forest is modelled as pine; birch stands burn slower than that. It does not replace emergency services: if you see fire, call 112.
 
 ## Roadmap
 
@@ -239,10 +262,11 @@ One release a day:
 - ~~Replay of the 2023 fire~~ done in v2.1
 - ~~Grass dryness from satellite~~ done in v2.2
 - ~~A new interface~~ done in v2.3 and v3.0
-- **v2.4** Land cover and fire breaks: rivers, roads, ploughed strips, towns
-- **v2.5** Season statistics and a time-lapse on the map
-- **v2.6** Installable web app with offline map
-- **v2.7** Public deployment and open API
+- ~~Land cover, rivers, lakes and towns as fire breaks~~ done in v4.0
+- **v4.1** Roads and ploughed strips from OpenStreetMap as fire breaks
+- **v4.2** Season statistics and a time-lapse on the map
+- **v4.3** Installable web app with offline map
+- **v4.4** Public deployment and open API
 
 ## Author
 

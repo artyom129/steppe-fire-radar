@@ -8,12 +8,13 @@
 
 - Live hotspots from NASA FIRMS (VIIRS on NOAA-20 and NOAA-21), grouped into fires, with gas flares and plants filtered out by how many days they glow
 - Hourly weather at each fire from Open-Meteo and the CSIRO grassland fire model (Cheney et al. 1998), turned into +1, +3, +6 and +12 hour zones shaped by the wind
+- A land cover grid of all Kazakhstan from ESA WorldCover (2 MB, bundled): forest, steppe, fields, reeds, water and towns each burn at their own rate or stop the fire, and the zones come from a minimum-travel-time search over the grid (numba), so they bend around lakes and leave towns out
 - Grass dryness from MODIS satellite greenness against each area's five-year range, using only images already published at forecast time
 - 13 379 settlements and the 20 current regions, each village with an arrival time
 - A full-screen WebGL map (MapLibre GL 6) in Kazakh, Russian and English: plain panels that state the arrival time for each village, a phone bottom sheet, and "check my location"
 - A Telegram bot written against the Bot API directly: subscribe a village or a pin, get one message per fire when the danger grows
 - A replay of the June 2023 Semey Ormany fire, scored only against later satellite observations
 
-**Proof:** on the 2023 replay, dryness by calendar warned 0 of the 9 villages the fire reached. Satellite dryness warned 2 of 9, 14.7 hours ahead, with 27 false alarms; treating all grass as fully dry warned 3 of 9 but raised 60 false alarms. The replay is also how the forecast horizon went from 3 to 12 hours: satellites pass about 11 hours apart. 68 tests, CI on Python 3.12 to 3.14. The bot is tested against a fake Bot API only; it has not run against real Telegram yet.
+**Proof:** on the 2023 replay, dryness by calendar warned 0 of the 9 villages the fire reached. Satellite dryness with the v3.0 ellipse warned 2 of 9, 14.7 hours ahead, with 31 false alarms; with land cover (v4.0) it warns 3 of 9 with 22. The replay also showed where the data ends: the night run that reached Uspenka (8.6 km in 51 minutes) came with a squall that ERA5 does not show. The replay is also how the forecast horizon went from 3 to 12 hours: satellites pass about 11 hours apart. 83 tests, CI on Python 3.12 to 3.14. The bot is tested against a fake Bot API only; it has not run against real Telegram yet.
 
 **Stack:** Python, FastAPI, httpx2, Shapely, NumPy, SQLite, MapLibre GL, OpenFreeMap vector tiles, vanilla JS (ES modules).

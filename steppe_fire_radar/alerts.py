@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from shapely.geometry import MultiPoint, Point, Polygon
+from shapely.geometry import MultiPoint, MultiPolygon, Point, Polygon
 
 from .geo import LocalFrame, vector_to_bearing
 from .pipeline import LEVEL_RANK, NEAR_KM, ZONE_LEVELS
@@ -52,6 +52,14 @@ def _polygon(frame: LocalFrame, ring: list[list[float]]) -> Polygon:
     return Polygon([frame.to_xy(lat, lon) for lon, lat in ring])
 
 
+def _zone(frame: LocalFrame, cone: dict):
+    """Outer rings only: a town or lake inside the zone is still in the fire's way."""
+    parts = [_polygon(frame, p[0]) for p in cone.get("polygons") or []]
+    if not parts:
+        return _polygon(frame, cone["ring"])
+    return parts[0] if len(parts) == 1 else MultiPolygon(parts)
+
+
 def check_point(snapshot: dict, lat: float, lon: float, radius_km: float = WATCH_KM) -> list[PointStatus]:
     """Every active wildfire within `radius_km`, most dangerous first."""
     out = []
@@ -67,7 +75,7 @@ def check_point(snapshot: dict, lat: float, lon: float, radius_km: float = WATCH
         level, eta = "far", None
         running = bool(fire["cones"]) and not fire.get("stopped_by")
         if running:
-            zones = [_polygon(frame, c["ring"]) for c in fire["cones"]]
+            zones = [_zone(frame, c) for c in fire["cones"]]
             for level_name, cone, zone in zip(ZONE_LEVELS, fire["cones"], zones, strict=False):
                 if zone.covers(pt):
                     level, eta = level_name, cone["hour"]

@@ -87,6 +87,43 @@ class GreennessGrid:
             return None
         return curing_from_greenness(rg), image_date
 
+    @staticmethod
+    def _smooth(a: np.ndarray, radius: int) -> np.ndarray:
+        """NaN-aware mean over a (2r+1)^2 window, the same window curing_at uses."""
+        rows, cols = a.shape
+        pad = np.pad(a, radius, constant_values=np.nan)
+        total = np.zeros_like(a)
+        count = np.zeros_like(a)
+        for dr in range(2 * radius + 1):
+            for dc in range(2 * radius + 1):
+                v = pad[dr : dr + rows, dc : dc + cols]
+                ok = ~np.isnan(v)
+                total[ok] += v[ok]
+                count[ok] += 1
+        with np.errstate(all="ignore"):
+            return np.where(count > 0, total / count, np.nan)
+
+    def curing_field(self, lats: np.ndarray, lons: np.ndarray, when: datetime, radius: int = 2) -> np.ndarray | None:
+        """Curing on a lat/lon grid (rows = lats, cols = lons); NaN outside the bundled area."""
+        known = [c for c in self.composites if c[0] <= when.date()]
+        if not known:
+            return None
+        ndvi = self._smooth(known[-1][2], radius)
+        lo, hi = self._smooth(self.lo, radius), self._smooth(self.hi, radius)
+        with np.errstate(all="ignore"):
+            rg = np.clip((ndvi - lo) / (hi - lo), 0.0, 1.0)
+            cure = np.clip(100.0 * (1.0 - rg), 20.0, 100.0)
+        cure[~((hi - lo) >= MIN_RANGE)] = np.nan
+        lat2, lon2 = np.meshgrid(np.asarray(lats, dtype=float), np.asarray(lons, dtype=float), indexing="ij")
+        x = EARTH_SINUSOIDAL_M * np.radians(lon2) * np.cos(np.radians(lat2))
+        y = EARTH_SINUSOIDAL_M * np.radians(lat2)
+        col = np.floor((x - self.x0) / self.cell).astype(int)
+        row = np.floor((self.y_top - y) / self.cell).astype(int)
+        inside = (row >= 0) & (row < cure.shape[0]) & (col >= 0) & (col < cure.shape[1])
+        out = np.full(lat2.shape, np.nan)
+        out[inside] = cure[row[inside], col[inside]]
+        return np.round(out, 1)
+
 
 # ---------- live: small areas around new fires, fetched in the background ----------
 

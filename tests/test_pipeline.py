@@ -25,11 +25,13 @@ def test_demo_known_answer(atlas):
     by_level = {}
     for t in abay["threats"]:
         by_level.setdefault(t["level"], set()).add(t["name_ru"])
-    assert by_level["high"] == {"Разъезд Номер Двадцать Два"}
-    assert {"Аягоз", "Старый Майлино"} <= by_level["watch"]
+    assert {"Разъезд Номер Двадцать Два", "Аягоз"} <= by_level["high"]
+    assert {"Кошкентал", "Старый Майлино"} <= by_level["watch"]
+    assert abay["model"] == "landcover" and abay["cover"] == "grass" and abay["cover_mix"]["grass"] > 90
     assert [c["hour"] for c in abay["cones"]] == [1, 3, 6, 12]
     assert len(abay["steps"]) == 12
     assert all(len(c["ring"]) > 10 for c in abay["cones"])
+    assert all(c["polygons"] and len(c["polygons"][0][0]) > 10 for c in abay["cones"])
     assert snap["fires"][-1]["level"] == "industrial"
 
 
@@ -72,3 +74,17 @@ def test_satellite_curing_is_used_and_labelled(atlas):
     assert (fire["curing"], fire["curing_source"], fire["curing_image"]) == (97.0, "satellite", "2023-05-09")
     fallback = analyze([spot(48.0, 70.0)], [], fixed(HOT), atlas, NOW, curing_lookup=lambda *a: None)
     assert fallback["fires"][0]["curing_source"] == "calendar"
+
+
+def test_ellipse_model_without_land_cover(atlas):
+    snap = analyze([spot(48.0, 70.0)], [], fixed(HOT), atlas, NOW, landcover=None)
+    (fire,) = snap["fires"]
+    assert fire["model"] == "ellipse" and fire["cover"] is None and fire["cones"]
+
+
+def test_town_on_the_zone_edge_is_threatened(atlas):
+    """A town's point sits in the middle of built-up land that never burns: the zone edge is what counts."""
+    snap = service.demo_snapshot(atlas)
+    abay = next(f for f in snap["fires"] if f["region"] and f["region"]["iso"] == "KZ-10")
+    ayagoz = next(t for t in abay["threats"] if t["name_ru"] == "Аягоз")
+    assert ayagoz["level"] == "high"
