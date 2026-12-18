@@ -263,7 +263,7 @@ One release a day:
 - ~~Grass dryness from satellite~~ done in v2.2
 - ~~A new interface~~ done in v2.3 and v3.0
 - ~~Land cover, rivers, lakes and towns as fire breaks~~ done in v4.0
-- **v4.1** Roads and ploughed strips from OpenStreetMap as fire breaks
+- **v4.1** Roads, railways and small rivers from OpenStreetMap as fire breaks; whether a fire jumps one depends on its intensity and the width of the break (Wilson 1988), so the head of a fire crosses a road where its flank stops
 - **v4.2** Season statistics and a time-lapse on the map
 - **v4.3** Installable web app with offline map
 - **v4.4** Public deployment and open API
