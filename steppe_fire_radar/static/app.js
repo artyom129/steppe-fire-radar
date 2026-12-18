@@ -52,7 +52,7 @@ const T = {
       noLead: "Ни одно село не попало в зону прогноза раньше, чем до него дошёл огонь.",
       unseen: (n) => `${n} ${plural(n, "село", "села", "сёл")} спутник впервые увидел уже горящими.`,
       falseAlarms: (n) => `Ложных тревог: ${n}.`,
-      experiments: "Что меняли", colHorizon: "Зоны", colFuel: "Трава", colWarned: "Заранее", colFalse: "Ложные", colModel: "Модель", modelEllipse: "эллипс", modelCover: "по карте",
+      experiments: "Что меняли", colHorizon: "Зоны", colFuel: "Трава", colWarned: "Заранее", colFalse: "Ложные", colModel: "Модель", modelEllipse: "эллипс", modelCover: "по карте", modelBreaks: "карта и дороги",
       fuelMonth: "календарь", fuelSat: "спутник", fuelCured: "сухая",
       outcomes: "Сёла, до которых дошёл огонь",
       outcome: { warned: (h) => `за ${h} ч`, missed: "пропуск", unseen: "сразу" },
@@ -108,7 +108,7 @@ const T = {
       noLead: "Өрт жеткенге дейін бірде-бір ауыл болжам аймағына түспеді.",
       unseen: (n) => `${n} ауылды спутник алғаш рет жанып жатқанда көрді.`,
       falseAlarms: (n) => `Жалған дабылдар: ${n}.`,
-      experiments: "Не өзгерттік", colHorizon: "Аймақтар", colFuel: "Шөп", colWarned: "Алдын ала", colFalse: "Жалған", colModel: "Модель", modelEllipse: "эллипс", modelCover: "карта бойынша",
+      experiments: "Не өзгерттік", colHorizon: "Аймақтар", colFuel: "Шөп", colWarned: "Алдын ала", colFalse: "Жалған", colModel: "Модель", modelEllipse: "эллипс", modelCover: "карта бойынша", modelBreaks: "карта мен жолдар",
       fuelMonth: "күнтізбе", fuelSat: "спутник", fuelCured: "құрғақ",
       outcomes: "Өрт жеткен ауылдар",
       outcome: { warned: (h) => `${h} сағ бұрын`, missed: "өткізілді", unseen: "бірден" },
@@ -164,7 +164,7 @@ const T = {
       noLead: "No village was inside a forecast zone before the fire reached it.",
       unseen: (n) => `${n} ${n === 1 ? "village was" : "villages were"} first seen by the satellite already burning.`,
       falseAlarms: (n) => `False alarms: ${n}.`,
-      experiments: "What we changed", colHorizon: "Zones", colFuel: "Grass", colWarned: "Warned", colFalse: "False", colModel: "Model", modelEllipse: "ellipse", modelCover: "land cover",
+      experiments: "What we changed", colHorizon: "Zones", colFuel: "Grass", colWarned: "Warned", colFalse: "False", colModel: "Model", modelEllipse: "ellipse", modelCover: "land cover", modelBreaks: "land cover and roads",
       fuelMonth: "calendar", fuelSat: "satellite", fuelCured: "dry",
       outcomes: "Villages the fire reached",
       outcome: { warned: (h) => `${h} h ahead`, missed: "missed", unseen: "at once" },
@@ -636,7 +636,7 @@ function renderReplayPanel() {
     <table class="rp-table">
       <thead><tr><th>${esc(R.colModel)}</th><th>${esc(R.colHorizon)}</th><th>${esc(R.colFuel)}</th><th>${esc(R.colWarned)}</th><th>${esc(R.colFalse)}</th></tr></thead>
       <tbody>${d.experiments.map((e) => `<tr class="${e.key === state.replay.variant ? "on" : ""}">
-        <td>${esc(e.model === "landcover" ? R.modelCover : R.modelEllipse)}</td><td>${esc(e.horizons.join("/"))} ${esc(L10n.h)}</td><td>${esc(fuelLabel(e))}</td>
+        <td>${esc(e.model === "landcover" ? R.modelBreaks : e.model === "landcover-no-breaks" ? R.modelCover : R.modelEllipse)}</td><td>${esc(e.horizons.join("/"))} ${esc(L10n.h)}</td><td>${esc(fuelLabel(e))}</td>
         <td>${e.warned} / ${e.reached}</td><td>${e.false_alarm}</td></tr>`).join("")}</tbody>
     </table>
     <details class="note"><summary>${esc(L10n.howTitle)}</summary><p>${esc(L10n.model)}</p></details>`;

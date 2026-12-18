@@ -116,6 +116,7 @@ def _grid_zones(
     horizons: tuple[int, ...],
     curing_field: CuringField | None,
     when: datetime,
+    breaks: bool = True,
 ) -> tuple[list[Polygon | MultiPolygon], dict[str, int]]:
     head, _, _ = gridspread.hourly_tables(weather)
     reach = min(MAX_REACH_KM, gridspread.max_reach_km(head, len(weather))) + 3.0
@@ -129,7 +130,7 @@ def _grid_zones(
         field = curing_field(window.lat_centers(), window.lon_centers(), when)
         if field is not None:
             cure = np.where(np.isnan(field), curing, field)
-    spread = gridspread.simulate(window, front, weather, cure, horizons[-1])
+    spread = gridspread.simulate(window, front, weather, cure, horizons[-1], breaks=breaks)
     seed = MultiPoint([frame.to_xy(*p) for p in front]).convex_hull.buffer(0.2)
     zones = [z.union(seed) for z in gridspread.zones(spread, list(horizons), frame)]
     return zones, spread.cover_mix(horizons[-1])
@@ -148,6 +149,7 @@ def analyze(
     curing_lookup: CuringLookup | None = None,
     curing_field: CuringField | None = None,
     landcover: lc.LandCover | None | bool = True,
+    breaks: bool = True,
 ) -> dict:
     cover_grid = lc.default() if landcover is True else (landcover or None)
     border = atlas._border.context.buffer(BORDER_MARGIN_DEG)
@@ -211,7 +213,15 @@ def analyze(
                     cover = cover_grid.cover_at(lat, lon)
                     steps = gridspread.steps_for_cover(weather[:hours], fire_cure, cover)
                     zones, mix = _grid_zones(
-                        cover_grid, frame, front, weather[:hours], fire_cure, horizons, curing_field, fire.last_seen
+                        cover_grid,
+                        frame,
+                        front,
+                        weather[:hours],
+                        fire_cure,
+                        horizons,
+                        curing_field,
+                        fire.last_seen,
+                        breaks,
                     )
                     item["model"], item["cover"], item["cover_mix"] = "landcover", lc.COVER[cover], mix
                 else:

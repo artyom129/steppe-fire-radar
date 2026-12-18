@@ -17,7 +17,22 @@ theta is the angle between the step and the spread direction. Weather changes ev
 and is taken at the time the fire leaves the cell, which keeps the search exact
 (a later start never gives an earlier arrival).
 
+Roads, railways, rivers and canals narrower than a cell (from OpenStreetMap) are partial
+breaks. A step that leaves or crosses such a cell has to breach it. The chance that a grass
+fire breaches a bare strip w metres wide, per 100 m of fire line, is Wilson's (1988) logistic fit
+
+    P100 = 1 / (1 + exp(-(1.36 + 0.00036 * I - k * w))),  k = 0.99, or 0.38 with trees or shrubs within 20 m
+
+with Byram's fireline intensity I = H * fuel load * rate of spread (kW/m), using the rate in the
+direction of the step: the head of a fire jumps a road that stops its flanks. Over a cell of
+length L the chance is 1 - (1 - P100)^(L / 100) (Swedosh et al. 2021). The search is
+deterministic, so the fire crosses where that chance is at least one half: the median outcome.
+Spotting by embers is not modelled.
+
 Sources:
+  * Wilson A.A.G. (1988) Width of firebreak that is necessary to stop grass fires: some field
+    experiments. Can. J. For. Res. 18: 682-687. Coefficients as reprinted by Frost et al. (2022) Fire 5(3): 78.
+  * Swedosh W. et al. (2021) Incorporating directionality in the modelling of firebreaks. MODSIM 2021.
   * Forestry Canada Fire Danger Group (1992) Development and structure of the Canadian Forest
     Fire Behavior Prediction System. Information Report ST-X-3. C-3 rate of spread, ISI, LB.
   * Van Wagner C.E. (1987) Development and structure of the Canadian Forest Fire Weather
@@ -58,6 +73,29 @@ assert set(GRASS_LIKE) | {FOREST} | set(NON_BURNABLE) == set(COVER) and all(p in
 
 # FBP C-3 (Forestry Canada 1992)
 C3_A, C3_B, C3_C = 110.0, 0.0444, 3.0
+
+# Fire break breaching (Wilson 1988)
+HEAT_KJ_KG = 18600.0  # heat yield of fine fuel
+PASTURE_LOAD = {"natural": 0.45, "grazed": 0.30, "eaten_out": 0.15}  # kg/m2, assumed typical steppe loads
+C3_LOAD = 1.36  # kg/m2: FBP C-3 surface fuel consumption at buildup index 50
+BREACH_A, BREACH_I = 1.36, 0.00036
+BREACH_W_OPEN, BREACH_W_TREES = 0.99, 0.38
+BREACH_CUT = 0.5
+
+
+def breach_probability(intensity_kw_m: float, width_m: float, trees: bool, length_m: float = 100.0) -> float:
+    """Chance that a fire line `length_m` long breaches a bare strip (Wilson 1988, per 100 m, extended binomially)."""
+    k = BREACH_W_TREES if trees else BREACH_W_OPEN
+    p100 = 1 / (1 + math.exp(-(BREACH_A + BREACH_I * intensity_kw_m - k * width_m)))
+    return 1 - (1 - p100) ** (length_m / 100)
+
+
+def fuel_loads() -> np.ndarray:
+    load = np.zeros(N_COVER)
+    for code, pasture in GRASS_LIKE.items():
+        load[code] = PASTURE_LOAD[pasture]
+    load[FOREST] = C3_LOAD
+    return load
 
 
 def fine_fuel_moisture(temp_c: float, rh: float) -> float:
@@ -138,10 +176,13 @@ def lattice_moves(radius: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 MOVE_RADIUS = 12  # 368 directions; at radius 5 a narrow wind ellipse came out ~40% too thin
 MOVES, VIA, VIA_COUNT = lattice_moves(MOVE_RADIUS)
+LOADS = fuel_loads()
 
 
 @njit(cache=True)
-def _arrival(cover, share, cure, head, ecc, bearing, sources, dx, dy, t_max, moves, via, via_count):  # pragma: no cover
+def _arrival(  # pragma: no cover
+    cover, share, cure, head, ecc, bearing, sources, dx, dy, t_max, moves, via, via_count, breaks, load
+):
     rows, cols = cover.shape
     hours = head.shape[0]
     n = moves.shape[0]
@@ -152,6 +193,7 @@ def _arrival(cover, share, cure, head, ecc, bearing, sources, dx, dy, t_max, mov
         north = -moves[k, 0] * dy
         dist[k] = math.sqrt(east * east + north * north)
         angle[k] = math.atan2(east, north)
+    cell_m = math.sqrt(dx * dy) * 1000.0  # fire line length a cell holds
     t = np.full((rows, cols), np.inf)
     done = np.zeros((rows, cols), dtype=np.bool_)
     heap = [(0.0, np.int64(0))]
@@ -187,16 +229,26 @@ def _arrival(cover, share, cure, head, ecc, bearing, sources, dx, dy, t_max, mov
                 code = cover[pr, pc]
                 rate = head[h, code] * cure[pr, pc]
                 e = ecc[h, code]
+                fuel = load[code]
                 if code == 1:  # forest: pine litter (C-3) or the grass under the trees, whichever runs faster
                     rate = head[h, 1]
                     grass = head[h, 3] * cure[pr, pc]
                     if grass > rate:
-                        rate, e = grass, ecc[h, 3]
+                        rate, e, fuel = grass, ecc[h, 3], load[3]
                 rate *= share[pr, pc]
                 if rate <= 0.0:
                     blocked = True
                     break
-                slow += (1 - e * math.cos(angle[k] - b)) / (rate * (1 - e))
+                factor = (1 - e * math.cos(angle[k] - b)) / (1 - e)
+                w = breaks[pr, pc]
+                if w > 0:  # a road, railway or river: breached by flame contact only if intense enough
+                    intensity = HEAT_KJ_KG * fuel * rate / factor / 3.6  # kW/m, rate along the step in m/s
+                    kw = BREACH_W_TREES if code == 1 or code == 2 else BREACH_W_OPEN
+                    p100 = 1.0 / (1.0 + math.exp(-(BREACH_A + BREACH_I * intensity - kw * w)))
+                    if 1.0 - (1.0 - p100) ** (cell_m / 100.0) < BREACH_CUT:
+                        blocked = True
+                        break
+                slow += factor / rate
             if blocked:
                 continue
             tn = ti + dist[k] * slow / (via_count[k] + 1)
@@ -250,6 +302,7 @@ def simulate(
     weather: list[Weather],
     curing: np.ndarray | float,
     hours: int,
+    breaks: bool = True,
 ) -> Spread:
     head, ecc, bearing = hourly_tables(weather[:hours])
     share, cure = cell_factors(window, curing)
@@ -258,6 +311,9 @@ def simulate(
     dx = dy * math.cos(math.radians(lat_mid))
     sources = []
     cover = window.cover.astype(np.int64)
+    brk = np.zeros(window.shape, dtype=np.uint8)
+    if breaks and window.breaks is not None:
+        brk = window.breaks.copy()
     for lat, lon in front:
         idx = window.index(lat, lon)
         if idx is None:
@@ -265,6 +321,7 @@ def simulate(
         r, c = idx
         if share[r, c] <= 0:  # a hotspot on a river pixel is still a burning cell
             share[r, c], cover[r, c] = 1.0, 3
+        brk[r, c] = 0  # a fire seen on a road cell already burns on both sides of it
         sources.append(r * window.shape[1] + c)
     if not sources:
         return Spread(window, np.full(window.shape, np.inf), dx, dy)
@@ -282,6 +339,8 @@ def simulate(
         MOVES,
         VIA,
         VIA_COUNT,
+        brk,
+        LOADS,
     )
     return Spread(window, arrival, dx, dy)
 

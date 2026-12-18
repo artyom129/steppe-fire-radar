@@ -120,6 +120,7 @@ def run(
     horizons: tuple[int, ...] = HORIZONS,
     satellite: bool = False,
     landcover: bool = True,
+    breaks: bool = True,
 ) -> dict:
     hotspots = load_hotspots()
     points, series = load_weather()
@@ -142,6 +143,7 @@ def run(
             curing_lookup=grid.curing_at if grid else None,
             curing_field=grid.curing_field if grid else None,
             landcover=landcover,
+            breaks=breaks,
         )
         if not snap["fires"]:
             continue
@@ -224,6 +226,7 @@ def _first(ordered: list[Hotspot], mask) -> datetime | None:
 EXPERIMENTS = [
     {"key": "v2.0", "horizons": (1, 2, 3), "curing": None, "fuel": "calendar", "model": "ellipse"},
     {"key": "v3.0", "horizons": HORIZONS, "curing": None, "fuel": "satellite", "model": "ellipse"},
+    {"key": "v4.0", "horizons": HORIZONS, "curing": None, "fuel": "satellite", "model": "landcover-no-breaks"},
     {"key": "calendar", "horizons": HORIZONS, "curing": None, "fuel": "calendar", "model": "landcover"},
     {"key": "satellite", "horizons": HORIZONS, "curing": None, "fuel": "satellite", "model": "landcover"},
     {"key": "dry", "horizons": HORIZONS, "curing": 100, "fuel": "dry", "model": "landcover"},
@@ -245,7 +248,8 @@ def report(atlas: Atlas) -> dict:
             curing=e["curing"],
             horizons=e["horizons"],
             satellite=e["fuel"] == "satellite",
-            landcover=e["model"] == "landcover",
+            landcover=e["model"].startswith("landcover"),
+            breaks=e["model"] == "landcover",
         )
         for e in EXPERIMENTS
     }

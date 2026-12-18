@@ -37,17 +37,18 @@ def test_score_outcomes(atlas):
 
 
 @pytest.mark.parametrize(
-    ("curing", "satellite", "landcover", "warned", "lead", "false_alarms"),
+    ("curing", "satellite", "landcover", "breaks", "warned", "lead", "false_alarms"),
     [
-        (None, True, False, 2, 14.7, 31),  # v3.0: one ellipse over dry grass everywhere
-        (None, False, True, 0, None, 17),
-        (None, True, True, 3, 14.7, 22),  # v4.0 default
-        (100, False, True, 5, 14.7, 71),
+        (None, True, False, False, 2, 14.7, 31),  # v3.0: one ellipse over dry grass everywhere
+        (None, True, True, False, 3, 14.7, 22),  # v4.0: land cover, no roads
+        (None, False, True, True, 0, None, 8),
+        (None, True, True, True, 3, 14.7, 14),  # v4.1 default
+        (100, False, True, True, 5, 14.7, 31),
     ],
-    ids=["v3-ellipse", "calendar", "satellite", "dry"],
+    ids=["v3-ellipse", "v4.0", "calendar", "satellite", "dry"],
 )
-def test_abay_2023_known_answer(atlas, curing, satellite, landcover, warned, lead, false_alarms):
-    result = replay.run(atlas, curing=curing, satellite=satellite, landcover=landcover)
+def test_abay_2023_known_answer(atlas, curing, satellite, landcover, breaks, warned, lead, false_alarms):
+    result = replay.run(atlas, curing=curing, satellite=satellite, landcover=landcover, breaks=breaks)
     score = result["score"]
     assert score["reached"] == 9
     assert score["unseen"] == 3

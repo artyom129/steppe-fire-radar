@@ -107,3 +107,48 @@ def test_settlement_radius():
     assert settlement_radius_km(0) == 0.7
     assert settlement_radius_km(33479) == pytest.approx(0.7 + 0.5 * math.sqrt(33.479))
     assert settlement_radius_km(2_000_000) == 8.0
+
+
+def test_breach_probability_matches_wilson():
+    # values quoted from Wilson (1988) by later papers: 3 m at 2000 kW/m ~29 %, 8 m at 16 MW/m ~31 %
+    assert gs.breach_probability(2000, 3, trees=False) == pytest.approx(0.29, abs=0.01)
+    assert gs.breach_probability(16000, 8, trees=False) == pytest.approx(0.31, abs=0.01)
+    assert gs.breach_probability(2000, 8, trees=True) > gs.breach_probability(2000, 8, trees=False)
+    one = gs.breach_probability(5000, 4, trees=False)
+    assert gs.breach_probability(5000, 4, trees=False, length_m=400) == pytest.approx(1 - (1 - one) ** 4)
+
+
+def road_window(col=None, row=None, width=9):
+    win = grass_window()
+    brk = np.zeros_like(win.cover)
+    if col is not None:
+        brk[:, col] = width
+    if row is not None:
+        brk[row, :] = width
+    return Window(win.cover, win.stop, win.north, win.west, win.per_deg, brk)
+
+
+def test_head_fire_jumps_a_road_that_stops_the_flank():
+    r, c = grass_window().index(*ORIGIN)
+    win = road_window(col=c + 20, row=r - 8)  # a road 6 km downwind and one 3.5 km to the side
+    weather = [Weather(32, 15, 45, 270)] * 8
+    sim = gs.simulate(win, [ORIGIN], weather, 95.0, 8)
+    free = gs.simulate(win, [ORIGIN], weather, 95.0, 8, breaks=False)
+    assert math.isfinite(sim.arrival[r, c + 30])  # the head crossed
+    beyond_side = np.s_[: r - 8, :]
+    assert np.isfinite(free.arrival[beyond_side]).sum() > 500 and np.isinf(sim.arrival[beyond_side]).all()
+
+
+def test_weak_fire_stops_at_the_road():
+    r, c = grass_window().index(*ORIGIN)
+    win = road_window(col=c + 10)
+    weather = [Weather(22, 45, 8, 270)] * 12
+    sim = gs.simulate(win, [ORIGIN], weather, 70.0, 12)
+    assert math.isfinite(sim.arrival[r, c + 9]) and math.isinf(sim.arrival[r, c + 12])
+
+
+def test_fire_seen_on_a_road_still_spreads():
+    r, c = grass_window().index(*ORIGIN)
+    win = road_window(col=c, width=15)
+    sim = gs.simulate(win, [ORIGIN], [Weather(22, 45, 8, 270)] * 3, 70.0, 3)
+    assert math.isfinite(sim.arrival[r, c + 3])

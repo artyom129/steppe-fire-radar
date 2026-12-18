@@ -1,6 +1,6 @@
 from conftest import NOW, spot
 
-from steppe_fire_radar import service
+from steppe_fire_radar import demo, service
 from steppe_fire_radar.pipeline import analyze
 from steppe_fire_radar.spread import Weather
 
@@ -25,8 +25,9 @@ def test_demo_known_answer(atlas):
     by_level = {}
     for t in abay["threats"]:
         by_level.setdefault(t["level"], set()).add(t["name_ru"])
-    assert {"Разъезд Номер Двадцать Два", "Аягоз"} <= by_level["high"]
-    assert {"Кошкентал", "Старый Майлино"} <= by_level["watch"]
+    assert "Разъезд Номер Двадцать Два" in by_level["high"]
+    assert {"Кошкентал", "Сергиополь"} <= by_level["watch"]
+    assert "Аягоз" in by_level["near"]  # the Turksib railway and the highway around the town hold the fire
     assert abay["model"] == "landcover" and abay["cover"] == "grass" and abay["cover_mix"]["grass"] > 90
     assert [c["hour"] for c in abay["cones"]] == [1, 3, 6, 12]
     assert len(abay["steps"]) == 12
@@ -84,7 +85,8 @@ def test_ellipse_model_without_land_cover(atlas):
 
 def test_town_on_the_zone_edge_is_threatened(atlas):
     """A town's point sits in the middle of built-up land that never burns: the zone edge is what counts."""
-    snap = service.demo_snapshot(atlas)
+    current, history = demo.hotspots()
+    snap = analyze(current, history, demo.weather_lookup, atlas, demo.DEMO_NOW, source="demo", breaks=False)
     abay = next(f for f in snap["fires"] if f["region"] and f["region"]["iso"] == "KZ-10")
     ayagoz = next(t for t in abay["threats"] if t["name_ru"] == "Аягоз")
     assert ayagoz["level"] == "high"
