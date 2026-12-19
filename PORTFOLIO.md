@@ -14,7 +14,8 @@
 - A full-screen WebGL map (MapLibre GL 6) in Kazakh, Russian and English: plain panels that state the arrival time for each village, a phone bottom sheet, and "check my location"
 - A Telegram bot written against the Bot API directly: subscribe a village or a pin, get one message per fire when the danger grows
 - A replay of the June 2023 Semey Ormany fire, scored only against later satellite observations
+- The whole 2025 season from the FIRMS yearly archive: 18,888 fires, the worst days, the largest fires and every region, with a day-by-day time-lapse on the map
 
-**Proof:** on the 2023 replay, dryness by calendar warned 0 of the 9 villages the fire reached. Satellite dryness with the v3.0 ellipse warned 2 of 9, 14.7 hours ahead, with 31 false alarms; with land cover (v4.0) it warns 3 of 9 with 22. The replay also showed where the data ends: the night run that reached Uspenka (8.6 km in 51 minutes) came with a squall that ERA5 does not show. The replay is also how the forecast horizon went from 3 to 12 hours: satellites pass about 11 hours apart. 83 tests, CI on Python 3.12 to 3.14. The bot is tested against a fake Bot API only; it has not run against real Telegram yet.
+**Proof:** on the 2023 replay, dryness by calendar warned 0 of the 9 villages the fire reached. Satellite dryness with the v3.0 ellipse warned 2 of 9, 14.7 hours ahead, with 31 false alarms; with land cover (v4.0) it warns 3 of 9 with 22. The replay also showed where the data ends: the night run that reached Uspenka (8.6 km in 51 minutes) came with a squall that ERA5 does not show. The replay is also how the forecast horizon went from 3 to 12 hours: satellites pass about 11 hours apart. 96 tests, CI on Python 3.12 to 3.14. The bot is tested against a fake Bot API only; it has not run against real Telegram yet.
 
 **Stack:** Python, FastAPI, httpx2, Shapely, NumPy, SQLite, MapLibre GL, OpenFreeMap vector tiles, vanilla JS (ES modules).

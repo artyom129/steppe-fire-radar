@@ -93,6 +93,7 @@ svg { flex: none; }
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--line-2); color: var(--text); }
 .seg-small button { padding: 6px 8px; font-size: var(--fs-0); }
+.controls > .seg:first-child button { padding: 6px 8px; }
 
 .panel-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px; display: grid; align-content: start; gap: 18px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .view { display: grid; gap: 14px; }
@@ -212,6 +213,27 @@ details.note p { margin-top: 8px; }
 .rp-table td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rp-table tr.on td { color: var(--text); font-weight: 700; }
 
+/* season */
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; align-items: end; }
+.month { display: grid; gap: 4px; justify-items: center; padding: 2px 0; border-radius: 4px; transition: background-color 0.15s; }
+.month:hover { background: var(--panel-2); }
+.month .bar { display: flex; align-items: flex-end; width: 100%; height: 72px; padding: 0 3px; }
+.month .bar span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--h12); opacity: 0.75; }
+.month.peak .bar span { background: var(--h3); opacity: 1; }
+.month:hover .bar span { opacity: 1; }
+.month .m { font-size: 11px; color: var(--text-3); }
+.season-rows { --eta-w: 92px; }
+.regions { display: grid; gap: 10px; }
+.regions li { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; }
+.r-name { font-weight: 600; font-size: var(--fs-1); }
+.r-val { font-size: var(--fs-1); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.r-bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--line); }
+.r-bar span { display: block; height: 100%; border-radius: 2px; background: var(--h3); }
+.r-meta { grid-column: 1 / -1; font-size: var(--fs-0); color: var(--text-3); }
+.spark { width: 100%; height: 28px; display: block; }
+.spark .bars { fill: var(--text-3); }
+.spark .cursor { fill: var(--h3); }
+
 .foot { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: var(--fs-0); color: var(--text-3); }
 
 /* ---------- replay dock ---------- */
@@ -261,4 +283,5 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 2px s
   .dock-meta { display: none; }
   .btn { min-height: 44px; }
   .seg button { padding: 8px 10px; }
+  .controls { flex-wrap: wrap; }
 }

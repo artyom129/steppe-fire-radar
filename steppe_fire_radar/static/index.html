@@ -29,6 +29,7 @@
           <button data-source="live" aria-pressed="true" data-i18n="live">Сейчас</button>
           <button data-source="demo" aria-pressed="false" data-i18n="demo">Демо</button>
           <button data-source="replay" aria-pressed="false" data-i18n="replay">2023</button>
+          <button data-source="season" aria-pressed="false" data-i18n="season">Сезон</button>
         </div>
         <div class="seg seg-small" role="group" aria-label="Language">
           <button data-lang="kk" aria-pressed="false">Қаз</button>
@@ -63,6 +64,7 @@
 
       <section class="view" id="detail-view" hidden></section>
       <section class="view" id="replay-view" hidden></section>
+      <section class="view" id="season-view" hidden></section>
 
       <footer class="foot">
         <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь, звоните 112.</p>
@@ -78,6 +80,7 @@
     </button>
     <div class="dock-body">
       <div class="dock-head"><span class="dock-time" id="tl-time"></span><span class="dock-meta" id="tl-pass"></span></div>
+      <svg class="spark" id="tl-spark" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
       <input type="range" id="tl-slider" min="0" max="0" value="0" aria-label="Satellite pass">
     </div>
   </div>

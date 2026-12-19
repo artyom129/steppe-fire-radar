@@ -61,6 +61,26 @@ const T = {
       computing: "Повтор ещё считается на сервере, около минуты. Обновлю сама.",
       play: "Воспроизвести", pause: "Пауза",
     },
+    season: "Сезон",
+    ss: {
+      title: (y) => `Пожарный сезон ${y}`,
+      big: (n) => `${plural(n, "пожар", "пожара", "пожаров")} за год`,
+      area: (a, large, km) => `Около ${a} км² под очагами. Крупных пожаров, больше ${km} км²: ${large}.`,
+      days: (d, total) => `Спутники видели огонь ${d} ${plural(d, "день", "дня", "дней")} из ${total}.`,
+      banner: "Сезон: все очаги, которые спутники Suomi NPP и NOAA-20 увидели в Казахстане за год. Факелы и заводы убраны.",
+      months: "По месяцам", monthsNote: "Очаги на снимках за месяц",
+      monthTip: (m, n, f) => `${m}: ${n} ${plural(n, "очаг", "очага", "очагов")}, ${f} ${plural(f, "пожар", "пожара", "пожаров")}`,
+      worst: "Самые тяжёлые дни", regions: "Области", largest: "Крупнейшие пожары",
+      hot: (n) => `${n} ${plural(n, "очаг", "очага", "очагов")}`,
+      fires: (n) => `${n} ${plural(n, "пожар", "пожара", "пожаров")}`,
+      large: (n) => `${n} ${plural(n, "крупный", "крупных", "крупных")}`,
+      near: (name, km) => `${km} км от села ${name}`,
+      span: (a, b) => (a === b ? a : `${a} – ${b}`),
+      dayMeta: (n) => (n ? `${n} ${plural(n, "очаг", "очага", "очагов")} за день` : "огня не видно"),
+      how: "Как считали",
+      howText: "Архив NASA FIRMS за год, оба спутника VIIRS. Оставлены только пожары на растительности, без факелов и заводов, с уверенностью «средняя» и «высокая», внутри границы. Очаги ближе 1,5 км друг к другу в пределах суток считаются одним пожаром. Площадь равна числу клеток около 375 на 375 м, где был очаг. Это нижняя оценка: огонь, прошедший между двумя пролётами, следа не оставляет, поэтому реальная выгоревшая площадь больше. Дни считаются по времени Казахстана.",
+      computing: "Сезон ещё считается на сервере, около десяти секунд. Обновлю сама.",
+    },
   },
   kk: {
     title: "Дала өрті радары", skip: "Ауылдар тізіміне", fire: "өрт", live: "Қазір", demo: "Демо", replay: "2023",
@@ -116,6 +136,26 @@ const T = {
       pass: (i, n) => `${n} өтудің ${i}-сі`, inZones: (n) => `аймақтарда ${n} ауыл`,
       computing: "Қайталау серверде әлі есептелуде, шамамен бір минут. Өзім жаңартамын.",
       play: "Ойнату", pause: "Кідірту",
+    },
+    season: "Жыл",
+    ss: {
+      title: (y) => `${y} жылғы өрт маусымы`,
+      big: () => "өрт бір жылда",
+      area: (a, large, km) => `Ошақтар шамамен ${a} км² алаңда. ${km} км²-ден асқан ірі өрттер: ${large}.`,
+      days: (d, total) => `Спутниктер өртті ${total} күннің ${d} күнінде көрді.`,
+      banner: "Жыл: Suomi NPP және NOAA-20 спутниктері бір жылда Қазақстанда көрген барлық ошақ. Алаулар мен зауыттар алынып тасталған.",
+      months: "Айлар бойынша", monthsNote: "Айдағы суреттердегі ошақтар",
+      monthTip: (m, n, f) => `${m}: ${n} ошақ, ${f} өрт`,
+      worst: "Ең ауыр күндер", regions: "Облыстар", largest: "Ең ірі өрттер",
+      hot: (n) => `${n} ошақ`,
+      fires: (n) => `${n} өрт`,
+      large: (n) => `${n} ірі`,
+      near: (name, km) => `${name} ауылынан ${km} км`,
+      span: (a, b) => (a === b ? a : `${a} – ${b}`),
+      dayMeta: (n) => (n ? `күніне ${n} ошақ` : "өрт көрінбейді"),
+      how: "Қалай есептедік",
+      howText: "NASA FIRMS-тің бір жылдық мұрағаты, VIIRS-тің екі спутнигі. Тек өсімдік өрттері қалды: алаулар мен зауыттарсыз, сенімділігі «орташа» және «жоғары», шекара ішінде. Бір тәулік ішінде бір-бірінен 1,5 км-ден жақын ошақтар бір өрт саналады. Аудан ошақ болған шамамен 375 × 375 м торлардың санына тең. Бұл төменгі баға: екі өту арасында өткен өрт із қалдырмайды, сондықтан нақты өртенген аудан үлкенірек. Күндер Қазақстан уақытымен саналады.",
+      computing: "Маусым серверде әлі есептелуде, шамамен он секунд. Өзім жаңартамын.",
     },
   },
   en: {
@@ -173,6 +213,26 @@ const T = {
       computing: "The replay is still being computed on the server, about a minute. I will refresh by myself.",
       play: "Play", pause: "Pause",
     },
+    season: "Season",
+    ss: {
+      title: (y) => `Fire season ${y}`,
+      big: (n) => `${n === 1 ? "fire" : "fires"} in one year`,
+      area: (a, large, km) => `About ${a} km² under hotspots. Large fires, over ${km} km²: ${large}.`,
+      days: (d, total) => `Satellites saw fire on ${d} of ${total} days.`,
+      banner: "Season: every hotspot the Suomi NPP and NOAA-20 satellites saw in Kazakhstan over one year. Gas flares and plants are removed.",
+      months: "By month", monthsNote: "Hotspots on the images per month",
+      monthTip: (m, n, f) => `${m}: ${n} ${n === 1 ? "hotspot" : "hotspots"}, ${f} ${f === 1 ? "fire" : "fires"}`,
+      worst: "The worst days", regions: "Regions", largest: "The largest fires",
+      hot: (n) => `${n} ${n === 1 ? "hotspot" : "hotspots"}`,
+      fires: (n) => `${n} ${n === 1 ? "fire" : "fires"}`,
+      large: (n) => `${n} large`,
+      near: (name, km) => `${km} km from ${name}`,
+      span: (a, b) => (a === b ? a : `${a} – ${b}`),
+      dayMeta: (n) => (n ? `${n} ${n === 1 ? "hotspot" : "hotspots"} that day` : "no fire seen"),
+      how: "How it is counted",
+      howText: "The NASA FIRMS archive for the year, both VIIRS satellites. Only vegetation fires are kept, without gas flares and plants, with nominal or high confidence, inside the border. Hotspots closer than 1.5 km to each other within a day are one fire. Area is the number of cells, about 375 by 375 m, that held a hotspot. It is a floor: fire that crossed a cell between two passes leaves no trace, so the real burned area is larger. Days are counted in Kazakhstan time.",
+      computing: "The season is still being computed on the server, about ten seconds. I will refresh by myself.",
+    },
   },
 };
 
@@ -187,7 +247,8 @@ function plural(n, one, few, many) {
 const COLORS = { 1: "#ff4a2b", 3: "#ff8a1d", 6: "#ffc23d", 12: "#d9c98f" };
 const LEVEL_HOUR = { critical: 1, high: 3, watch: 6, later: 12 };
 const RANK = { critical: 0, high: 1, watch: 2, later: 3, near: 4 };
-const SOURCES = ["live", "demo", "replay"];
+const SOURCES = ["live", "demo", "replay", "season"];
+const DOCKED = new Set(["replay", "season"]);
 const KZ = [[46.5, 40.6], [87.3, 55.4]]; // [west, south], [east, north]
 
 const params = new URLSearchParams(location.search);
@@ -199,6 +260,7 @@ const state = {
   opened: false,
   arrived: false,
   replay: { data: null, variant: "satellite", idx: 0, timer: null },
+  season: { data: null, idx: 0, timer: null, geo: null },
 };
 
 function readPref(key, fallback) {
@@ -302,7 +364,7 @@ const coneMarkers = [];
 let meMarker = null;
 
 function panelPadding() {
-  const dock = state.source === "replay" ? 120 : 40;
+  const dock = DOCKED.has(state.source) ? 150 : 40;
   if (isPhone()) return { top: 40, left: 30, right: 30, bottom: Math.round(innerHeight * 0.5) + 30 };
   return { top: 40, left: 404 + 16 * 2 + 30, right: 80, bottom: dock };
 }
@@ -315,6 +377,7 @@ map.once("style.load", () => {
   map.addSource("hot", { type: "geojson", data: EMPTY });
   map.addSource("fires", { type: "geojson", data: EMPTY });
   map.addSource("villages", { type: "geojson", data: EMPTY });
+  map.addSource("season", { type: "geojson", data: EMPTY });
 
   map.addLayer({ id: "regions", type: "line", source: "regions", paint: { "line-color": "rgba(239,232,220,0.1)", "line-width": 0.7 } });
   map.addLayer({ id: "border", type: "line", source: "border", paint: { "line-color": "rgba(239,232,220,0.45)", "line-width": 1.2, "line-dasharray": [3, 2] } });
@@ -323,6 +386,8 @@ map.once("style.load", () => {
     paint: { "fill-color": coneColor, "fill-opacity": ["case", ["get", "focus"], ["match", ["get", "hour"], 1, 0.26, 3, 0.18, 6, 0.13, 0.09], 0.04] } });
   map.addLayer({ id: "cones-line", type: "line", source: "cones",
     paint: { "line-color": coneColor, "line-width": ["case", ["get", "focus"], 1.4, 0.6], "line-opacity": ["case", ["get", "focus"], 0.95, 0.35] } });
+  map.addLayer({ id: "season", type: "circle", source: "season", filter: ["<=", ["get", "d"], -1],
+    layout: { "circle-sort-key": ["get", "d"] }, paint: seasonPaint(0) });
   map.addLayer({ id: "burn", type: "circle", source: "burn",
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.2, 11, 4], "circle-color": ["case", ["get", "fresh"], "#ff6a2a", "#5a3020"],
       "circle-opacity": ["case", ["get", "fresh"], 0.9, 0.55], "circle-blur": 0.3 } });
@@ -353,6 +418,7 @@ map.once("style.load", () => {
   fetch("/api/regions").then((r) => r.json()).then((g) => map.getSource("regions").setData(g)).catch(() => {});
   mapReady = true;
   drawMap();
+  if (state.season.geo && state.source === "season") showSeasonDay();
 });
 map.on("zoomend", () => drawConeLabels());
 
@@ -546,12 +612,12 @@ function renderDetail(fire) {
 }
 
 function showView(id) {
-  for (const v of ["summary-view", "detail-view", "replay-view"]) $(`#${v}`).hidden = v !== id;
+  for (const v of ["summary-view", "detail-view", "replay-view", "season-view"]) $(`#${v}`).hidden = v !== id;
   $("#panel-body").scrollTop = 0;
 }
 
 function openFire(id, village) {
-  if (state.source === "replay") return;
+  if (DOCKED.has(state.source)) return;
   const fire = state.snap?.fires.find((f) => f.id === id);
   if (!fire) return;
   state.selected = id;
@@ -707,6 +773,206 @@ async function loadReplay() {
   }
 }
 
+/* ---------- one fire season, day by day ---------- */
+// age in days since the hotspot: today white-hot, last few days orange, older ones a dark scar
+function seasonPaint(idx) {
+  const age = ["-", idx, ["get", "d"]];
+  return {
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, ["step", age, 2.4, 1, 1.6, 4, 1.1], 9, ["step", age, 6, 1, 4, 4, 3]],
+    "circle-color": ["step", age, "#ffe2b0", 1, "#ff6a2a", 4, "#a8401c", 15, "#4f2c1d"],
+    "circle-opacity": ["step", age, 0.95, 1, 0.85, 4, 0.6, 15, 0.42],
+    "circle-stroke-width": ["step", age, 1, 1, 0],
+    "circle-stroke-color": "#ff4a2b",
+  };
+}
+
+function seasonDate(i) {
+  const d = state.season.data;
+  return new Date(Date.parse(`${d.start}T12:00:00Z`) + i * 86400e3).toISOString().slice(0, 10);
+}
+
+function monthName(m, long = false) {
+  if (state.lang === "kk") return KK_MONTHS[m - 1];
+  return new Intl.DateTimeFormat(LOCALES[state.lang], { month: long ? "long" : "short", timeZone: "UTC" }).format(new Date(Date.UTC(2025, m - 1, 15)));
+}
+
+function seasonGeo(points) {
+  const features = new Array(points.day.length);
+  for (let i = 0; i < features.length; i++) {
+    features[i] = { type: "Feature", properties: { d: points.day[i] },
+      geometry: { type: "Point", coordinates: [points.lon[i] / points.scale, points.lat[i] / points.scale] } };
+  }
+  return featureCollection(features);
+}
+
+function showSeasonDay() {
+  const ss = state.season, d = ss.data;
+  if (!d) return;
+  ss.idx = Math.max(0, Math.min(ss.idx, d.days - 1));
+  if (mapReady && ss.geo) {
+    const src = map.getSource("season");
+    if (src && !ss.loaded) { src.setData(ss.geo); ss.loaded = true; }
+    map.setFilter("season", ["<=", ["get", "d"], ss.idx]);
+    for (const [k, v] of Object.entries(seasonPaint(ss.idx))) map.setPaintProperty("season", k, v);
+    map.setLayoutProperty("season", "visibility", "visible");
+  }
+  const n = d.daily[ss.idx];
+  $("#tl-time").textContent = dayOnly(seasonDate(ss.idx));
+  $("#tl-pass").textContent = t().ss.dayMeta(n);
+  const slider = $("#tl-slider");
+  slider.max = String(d.days - 1);
+  slider.value = String(ss.idx);
+  slider.style.setProperty("--p", `${(ss.idx / Math.max(1, d.days - 1)) * 100}%`);
+  const cursor = $("#tl-spark .cursor");
+  if (cursor) cursor.setAttribute("x", String(ss.idx));
+}
+
+function drawSpark() {
+  const d = state.season.data, box = $("#tl-spark");
+  const max = Math.max(...d.daily, 1);
+  const H = 28;
+  let bars = "";
+  d.daily.forEach((n, i) => {
+    if (!n) return;
+    const h = Math.max(1, (n / max) * H);
+    bars += `<rect x="${i}" y="${H - h}" width="0.8" height="${h}"/>`;
+  });
+  box.setAttribute("viewBox", `0 0 ${d.days} ${H}`);
+  box.innerHTML = `<g class="bars">${bars}</g><rect class="cursor" x="${state.season.idx}" y="0" width="1" height="${H}"/>`;
+  box.removeAttribute("hidden");
+}
+
+function renderSeasonPanel() {
+  const d = state.season.data, L10n = t(), S = L10n.ss, tot = d.totals;
+  const maxMonth = Math.max(...d.months.map((m) => m.hotspots), 1);
+  const maxRegion = Math.max(...d.regions.map((r) => r.area_km2), 1);
+  const span = (a, b) => S.span(dayOnly(a), dayOnly(b));
+  $("#season-view").innerHTML = `
+    <h2 class="rp-title">${esc(S.title(d.year))}</h2>
+    <div class="rp-score">
+      <p class="big"><span class="n">${esc(num(tot.fires, 0))}</span> ${esc(S.big(tot.fires))}</p>
+      <p class="sub">${esc(S.area(num(tot.area_km2, 0), num(tot.large_fires, 0), num(tot.large_km2, 0)))}</p>
+      <p class="sub">${esc(S.days(tot.fire_days, d.days))}</p>
+    </div>
+    <h3 class="h">${esc(S.months)}</h3>
+    <div class="months" role="list" aria-label="${esc(S.monthsNote)}">
+      ${d.months.map((m) => {
+        const tip = S.monthTip(monthName(m.month, true), num(m.hotspots, 0), num(m.fires, 0));
+        const peak = m.hotspots === maxMonth;
+        return `<button class="month${peak ? " peak" : ""}" role="listitem" data-month="${m.month}" title="${esc(tip)}" aria-label="${esc(tip)}">
+          <span class="bar"><span style="height:${Math.max(2, (m.hotspots / maxMonth) * 100)}%"></span></span>
+          <span class="m">${esc(monthName(m.month))}</span></button>`;
+      }).join("")}
+    </div>
+    <p class="note">${esc(S.monthsNote)}</p>
+    <h3 class="h">${esc(S.worst)}</h3>
+    <ol class="rows season-rows">${d.worst_days.map((w) => `<li><button class="row" data-day="${w.index}">
+      <span class="eta high">${esc(dayOnly(w.day))}</span>
+      <span><span class="name">${esc(S.hot(num(w.hotspots, 0)))}</span><br><span class="where">${esc(w.regions.map(regionName).join(", "))}</span></span>
+      <span class="km">${esc(num(w.area_km2, 0))} km²</span></button></li>`).join("")}</ol>
+    <h3 class="h">${esc(S.largest)}</h3>
+    <ol class="rows season-rows">${d.largest_fires.map((f, i) => `<li><button class="row" data-big="${i}">
+      <span class="eta watch">${esc(num(f.area_km2, 0))} km²</span>
+      <span><span class="name">${esc(f.near ? S.near(placeName(f.near), num(f.near.km, 0)) : regionName(f.region))}</span><br>
+      <span class="where">${esc(regionName(f.region))}, ${esc(span(f.first_day, f.last_day))}</span></span>
+      <span></span></button></li>`).join("")}</ol>
+    <h3 class="h">${esc(S.regions)}</h3>
+    <ol class="regions">${d.regions.slice(0, 12).map((r) => `<li>
+      <span class="r-name">${esc(regionName(r.region))}</span>
+      <span class="r-val">${esc(num(r.area_km2, 0))} km²</span>
+      <span class="r-bar"><span style="width:${Math.max(1, (r.area_km2 / maxRegion) * 100)}%"></span></span>
+      <span class="r-meta">${esc(S.fires(num(r.fires, 0)))}${r.large ? `, ${esc(S.large(r.large))}` : ""}</span></li>`).join("")}</ol>
+    <details class="note"><summary>${esc(S.how)}</summary><p>${esc(S.howText)}</p></details>`;
+  const v = $("#season-view");
+  v.querySelectorAll("[data-month]").forEach((b) => b.addEventListener("click", () => {
+    const m = Number(b.dataset.month);
+    const last = Math.round((Date.UTC(d.year, m, 1) - Date.UTC(d.year, 0, 1)) / 86400e3) - 1;
+    stopSeason();
+    state.season.idx = last; // the whole month on the map, its last days still bright
+    showSeasonDay();
+  }));
+  v.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => {
+    stopSeason();
+    state.season.idx = Number(b.dataset.day);
+    showSeasonDay();
+    fitSeasonDay(state.season.idx);
+  }));
+  v.querySelectorAll("[data-big]").forEach((b) => b.addEventListener("click", () => {
+    const f = d.largest_fires[Number(b.dataset.big)];
+    stopSeason();
+    state.season.idx = Math.round((Date.parse(f.last_day) - Date.parse(d.start)) / 86400e3);
+    showSeasonDay();
+    if (mapReady) map.fitBounds([[f.bbox[0], f.bbox[1]], [f.bbox[2], f.bbox[3]]], { padding: panelPadding(), maxZoom: 10.5, duration: REDUCED ? 0 : 1200 });
+  }));
+}
+
+function fitSeasonDay(i) {
+  const p = state.season.data.points;
+  let w = 180, s = 90, e = -180, n = -90, found = false;
+  for (let k = 0; k < p.day.length; k++) {
+    if (p.day[k] !== i) continue;
+    const x = p.lon[k] / p.scale, y = p.lat[k] / p.scale;
+    w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); found = true;
+  }
+  if (found && mapReady) map.fitBounds([[w, s], [e, n]], { padding: panelPadding(), maxZoom: 8, duration: REDUCED ? 0 : 1200 });
+}
+
+function stopSeason() {
+  clearInterval(state.season.timer);
+  state.season.timer = null;
+  const play = $("#tl-play");
+  play.classList.remove("on");
+  play.setAttribute("aria-label", t().rp.play);
+}
+
+function toggleSeason() {
+  if (state.season.timer) return stopSeason();
+  const d = state.season.data;
+  if (!d) return;
+  if (state.season.idx >= d.days - 1) state.season.idx = 0;
+  const play = $("#tl-play");
+  play.classList.add("on");
+  play.setAttribute("aria-label", t().rp.pause);
+  state.season.timer = setInterval(() => {
+    if (state.season.idx >= d.days - 1) return stopSeason();
+    state.season.idx += 1;
+    showSeasonDay();
+  }, 140);
+}
+
+async function loadSeason() {
+  showView("season-view");
+  try {
+    if (!state.season.data) {
+      $("#season-view").innerHTML = `<p class="note">${esc(t().loading)}</p>`;
+      const r = await fetch("/api/season");
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      state.season.data = data;
+      state.season.geo = seasonGeo(data.points);
+      state.season.idx = data.worst_days[0]?.index ?? data.days - 1;
+    }
+    if (state.source !== "season") return;
+    renderSeasonPanel();
+    drawSpark();
+    showSeasonDay();
+    if (!state.arrived) arrive();
+    else if (mapReady) map.fitBounds(KZ, { padding: panelPadding(), duration: REDUCED ? 0 : 1400 });
+  } catch {
+    $("#season-view").innerHTML = `<p class="note">${esc(t().failed)}</p>`;
+  }
+}
+
+/* ---------- the dock drives whichever story is open ---------- */
+function dockToggle() { return state.source === "season" ? toggleSeason() : toggleReplay(); }
+function dockStop() { return state.source === "season" ? stopSeason() : stopReplay(); }
+function dockStep(delta) {
+  if (state.source === "season") { state.season.idx += delta; showSeasonDay(); } else { state.replay.idx += delta; showReplayFrame(); }
+}
+function dockSet(i) {
+  if (state.source === "season") { state.season.idx = i; showSeasonDay(); } else { state.replay.idx = i; showReplayFrame(); }
+}
+
 /* ---------- shared ---------- */
 function applyStatic() {
   const L10n = t();
@@ -716,9 +982,10 @@ function applyStatic() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.source === state.source)));
   const replay = state.source === "replay";
-  $("#timeline").hidden = !replay;
+  $("#timeline").hidden = !DOCKED.has(state.source);
+  $("#tl-spark").toggleAttribute("hidden", state.source !== "season" || !state.season.data); // an SVG element has no .hidden
   const banner = $("#banner");
-  const text = state.source === "demo" ? L10n.demoBanner : replay ? L10n.rp.banner : "";
+  const text = state.source === "demo" ? L10n.demoBanner : replay ? L10n.rp.banner : state.source === "season" ? L10n.ss.banner : "";
   banner.hidden = !text;
   banner.textContent = text;
   if (mapReady) for (const id of ["village", "town", "city"]) map.setLayoutProperty(id, "text-field", labelField(state.lang));
@@ -728,6 +995,10 @@ function render() {
   applyStatic();
   if (state.source === "replay") {
     if (state.replay.data) { renderReplayPanel(); showReplayFrame(); }
+    return;
+  }
+  if (state.source === "season") {
+    if (state.season.data) { renderSeasonPanel(); showSeasonDay(); }
     return;
   }
   const s = state.snap;
@@ -741,6 +1012,7 @@ function render() {
 
 async function load() {
   if (state.source === "replay") return loadReplay();
+  if (state.source === "season") return loadSeason();
   const L10n = t();
   const source = state.source;
   try {
@@ -766,16 +1038,21 @@ async function load() {
 
 function setSource(source) {
   if (state.replay.timer) stopReplay();
+  if (state.season.timer) stopSeason();
   state.source = source;
   state.selected = null;
   state.snap = null;
-  if (mapReady) { map.getSource("burn").setData(EMPTY); drawMap(); }
+  if (mapReady) {
+    map.getSource("burn").setData(EMPTY);
+    map.setLayoutProperty("season", "visibility", source === "season" ? "visible" : "none");
+    drawMap();
+  }
   const url = new URL(location.href);
   if (source === "live") url.searchParams.delete("source"); else url.searchParams.set("source", source);
   url.searchParams.delete("fire");
   history.replaceState(null, "", url);
   applyStatic();
-  if (source !== "replay") {
+  if (!DOCKED.has(source)) {
     showView("summary-view");
     $("#summary").innerHTML = `<p class="sub">${esc(t().loading)}</p>`;
     $("#villages").innerHTML = "";
@@ -860,20 +1137,18 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
   writePref("sfr-lang", state.lang);
   render();
 }));
-$("#tl-play").addEventListener("click", toggleReplay);
+$("#tl-play").addEventListener("click", dockToggle);
 $("#tl-slider").addEventListener("input", (e) => {
-  stopReplay();
-  state.replay.idx = Number(e.target.value);
-  showReplayFrame();
+  dockStop();
+  dockSet(Number(e.target.value));
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && state.selected) return closeFire();
-  if (state.source !== "replay" || e.target.closest("input, button, a, summary")) return;
-  if (e.key === " ") { e.preventDefault(); toggleReplay(); }
+  if (!DOCKED.has(state.source) || e.target.closest("input, button, a, summary")) return;
+  if (e.key === " ") { e.preventDefault(); dockToggle(); }
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-    stopReplay();
-    state.replay.idx += e.key === "ArrowRight" ? 1 : -1;
-    showReplayFrame();
+    dockStop();
+    dockStep(e.key === "ArrowRight" ? 1 : -1);
   }
 });
 map.on("error", (e) => {
@@ -886,6 +1161,6 @@ map.on("error", (e) => {
 setupSheet();
 
 applyStatic();
-if (state.source !== "replay") $("#summary").innerHTML = `<p class="sub">${esc(t().loading)}</p>`;
+if (!DOCKED.has(state.source)) $("#summary").innerHTML = `<p class="sub">${esc(t().loading)}</p>`;
 load();
 setInterval(() => { if (state.source === "live") load(); }, 5 * 60e3);

@@ -6,7 +6,7 @@ from steppe_fire_radar.web import Settings, create_app
 
 @pytest.fixture
 def client(tmp_path, atlas):
-    app = create_app(Settings(db_path=str(tmp_path / "t.db"), live=False, replay=False), atlas)
+    app = create_app(Settings(db_path=str(tmp_path / "t.db"), live=False, replay=False, season=False), atlas)
     with TestClient(app) as c:
         yield c
 
@@ -58,7 +58,7 @@ def test_config_without_bot(client):
 
 def test_config_with_bot_name(tmp_path, atlas):
     settings = Settings(
-        db_path=str(tmp_path / "b.db"), live=False, telegram_token="1:x", telegram_bot="@steppe_radar_bot"
+        db_path=str(tmp_path / "b.db"), live=False, season=False, telegram_token="1:x", telegram_bot="@steppe_radar_bot"
     )
     app = create_app(settings, atlas)
     app.state.bot.run_forever = lambda: None  # no network in tests

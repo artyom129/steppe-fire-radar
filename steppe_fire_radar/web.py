@@ -17,7 +17,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, replay, service
+from . import __version__, replay, season, service
 from .alerts import check_point
 from .bot import Bot, BotStore, TelegramAPI
 from .greenness import LiveGreenness
@@ -38,6 +38,7 @@ class Settings:
     public_url: str = field(default_factory=lambda: os.environ.get("SFR_PUBLIC_URL", "http://127.0.0.1:8000"))
     replay: bool = field(default_factory=lambda: os.environ.get("SFR_REPLAY", "1") != "0")
     greenness: bool = field(default_factory=lambda: os.environ.get("SFR_GREENNESS", "1") != "0")
+    season: bool = field(default_factory=lambda: os.environ.get("SFR_SEASON", "1") != "0")
 
 
 def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> FastAPI:
@@ -87,6 +88,9 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
             threading.Thread(target=bot.run_forever, name="telegram-bot", daemon=True).start()
         if settings.replay:
             threading.Thread(target=replay.report, args=(atlas,), name="replay", daemon=True).start()
+        if settings.season:
+            for year in season.years()[-1:]:
+                threading.Thread(target=season.report, args=(atlas, year), name="season", daemon=True).start()
         if greenness:
             threading.Thread(target=greenness.run_forever, name="greenness", daemon=True).start()
         yield
@@ -151,7 +155,11 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     def config() -> dict:
         name = (settings.telegram_bot or "").lstrip("@")
         username = name if re.fullmatch(r"[A-Za-z0-9_]{5,32}", name) else None
-        return {"version": __version__, "telegram_bot": username if bot else None}
+        return {
+            "version": __version__,
+            "telegram_bot": username if bot else None,
+            "season_years": season.years() if settings.season else [],
+        }
 
     @app.get("/api/replay")
     def get_replay() -> JSONResponse:
@@ -160,6 +168,17 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
         if replay.report.cache_info().currsize == 0:
             raise HTTPException(503, detail="The replay is still being computed. Try again in a minute.")
         return JSONResponse(replay.report(atlas), headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/api/season")
+    def get_season(year: int | None = Query(None, ge=2012, le=2100)) -> JSONResponse:
+        """Season statistics and a day-by-day time-lapse of one year, the latest bundled one by default."""
+        available = season.years() if settings.season else []
+        if not available:
+            raise HTTPException(404, detail="Season statistics are turned off on this server.")
+        year = year or available[-1]
+        if year not in available:
+            raise HTTPException(404, detail=f"No season data for {year}. Available: {available}.")
+        return JSONResponse(season.report(atlas, year), headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/api/regions")
     def regions() -> JSONResponse:

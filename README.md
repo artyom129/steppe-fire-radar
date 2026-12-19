@@ -4,10 +4,10 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-4.1.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-4.2.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-89%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-96%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
@@ -24,6 +24,17 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 ## What's new
 
 <details open>
+<summary><b>v4.2</b>, 19 December 2026: the whole 2025 season</summary>
+
+- A new "Season" tab: every vegetation fire the satellites saw in Kazakhstan in 2025, from the FIRMS yearly archive of Suomi NPP and NOAA-20 (90,657 hotspots, 860 KB, bundled)
+- The panel gives the totals, a bar per month, the five worst days, the eight largest fires with the nearest village, and every region by hotspot area. A click on a day or a fire takes the map there
+- A time-lapse on the map: a slider over the 365 days with a strip of the daily hotspot counts. The current day burns white, the last few days orange, and older days stay as a dark scar, so by December the map shows where the steppe burned all year
+- Days are counted in Kazakhstan time, and the area is a floor: only cells that held a hotspot count
+- `GET /api/season` returns the same numbers and the points, `tools/build_season.py` rebuilds them for any year FIRMS has published
+
+</details>
+
+<details>
 <summary><b>v4.1</b>, 18 December 2026: roads and rivers hold the flanks</summary>
 
 - Roads, railways, rivers and canals of all Kazakhstan from OpenStreetMap are in the model: about 150,000 lines, each with the width of bare ground a fire has to cross (7 m for a district road, 15 m for a highway, the tagged width for a river), bundled with the radar (700 KB)
@@ -179,6 +190,28 @@ What the replay showed:
 
 Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. Land cover came in v4.0, roads and rivers in v4.1. Ploughed fire strips around villages are not in OpenStreetMap, so they are still missing.
 
+## The 2025 season in numbers
+
+The radar's live view shows the last two days. The season view shows the whole of 2025, from the same satellites, after NASA's standard reprocessing.
+
+| | 2025 |
+|---|---|
+| Fires | 18,888 |
+| Area under hotspots | about 9,900 km² (a floor) |
+| Large fires, over 10 km² | 65 |
+| Days with fire seen | 345 of 365 |
+| The worst day | 1 September: 1,727 hotspots, Kostanay and Aktobe regions |
+| The largest fire | 59 km², 5 to 6 April, 10.5 km from Zhemeley, Kostanay region |
+
+<img src="docs/screenshots/season.png" alt="The 2025 season on 1 September: the whole year's hotspots as a dark scar over northern Kazakhstan, the day's fires bright in Kostanay and Aktobe regions, a bar per month and the worst days" width="100%">
+
+What the year shows:
+
+- March and April hold half the year: 49 % of hotspots and 51 % of fires. Much of this is likely the burning of last year's grass and stubble before the new growth; a satellite cannot tell a deliberate burn from a wildfire, so the radar counts both.
+- The second wave comes in September and October with 24 % of hotspots, after the harvest. Two of the five worst days, 1 and 4 September, burned mostly in Kostanay and Aktobe regions.
+- North Kazakhstan and Kostanay regions have the most area under hotspots, about 1,500 km² each. Kyzylorda region had 2,508 fires, more than any region but North Kazakhstan, and not one of them grew past 10 km².
+- The area is a floor. Fire that runs across a cell between two passes leaves no hotspot there, so the burned area is larger than these numbers.
+
 ## Telegram alerts
 
 The bot speaks to the Bot API directly (long polling, no framework) and runs inside the same process as the map. A real message from `/demo`:
@@ -217,7 +250,7 @@ pip install -e ".[dev]"
 python -m steppe_fire_radar serve                   # http://127.0.0.1:8000
 ```
 
-Open `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
+Open `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, `/?source=season` for the 2025 season, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
 
 ```bash
 python -m steppe_fire_radar snapshot          # live
@@ -236,6 +269,7 @@ python -m steppe_fire_radar snapshot --demo
 | `SFR_TELEGRAM_API` | `https://api.telegram.org` | Bot API address, for a self-hosted `telegram-bot-api` server |
 | `SFR_REPLAY` | `1` | `0` skips computing the 2023 replay at start-up |
 | `SFR_GREENNESS` | `1` | `0` turns off satellite dryness and keeps the month table |
+| `SFR_SEASON` | `1` | `0` turns off the season view and skips computing it at start-up |
 
 ## API
 
@@ -244,8 +278,9 @@ python -m steppe_fire_radar snapshot --demo
 | `GET /api/snapshot?source=live\|demo` | Fires, hotspots, hourly weather, spread zones and villages at risk |
 | `GET /api/fires/{id}` | One fire |
 | `GET /api/check?lat=&lon=` | Wildfires within 50 km of a point, the most dangerous first, with arrival time if the point is in a zone |
-| `GET /api/config` | Version and the bot's username |
+| `GET /api/config` | Version, the bot's username and the seasons on the server |
 | `GET /api/replay` | The 2023 replay: hotspots, every pass with its zones, scores and the model variants |
+| `GET /api/season?year=` | One season: totals, months, regions, the worst days, the largest fires, daily counts and every hotspot by day for the time-lapse |
 | `GET /api/regions` | The 20 regions as GeoJSON |
 | `GET /api/border` | Kazakhstan's border |
 | `GET /api/health` | Version and the time of the last live download |
@@ -254,7 +289,7 @@ python -m steppe_fire_radar snapshot --demo
 
 | Source | Used for | License |
 |---|---|---|
-| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) VIIRS NOAA-20, NOAA-21 | Hotspots, 375 m pixels | NASA open data |
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) VIIRS NOAA-20, NOAA-21; Suomi NPP in the yearly archive | Hotspots, 375 m pixels | NASA open data |
 | [Open-Meteo](https://open-meteo.com/) | Hourly wind, temperature, humidity, snow depth | CC BY 4.0 |
 | [MODIS MOD13Q1](https://modis.ornl.gov/) via ORNL DAAC | Greenness for grass dryness, 250 m, 16-day | NASA open data |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) v200 | Land cover, 10 m folded to ~440 x 290 m | CC BY 4.0 |
@@ -262,7 +297,7 @@ python -m steppe_fire_radar snapshot --demo
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions; roads, railways, rivers and canals as fire breaks | ODbL |
 | [OpenFreeMap](https://openfreemap.org/) | Vector basemap (OpenMapTiles, OpenStreetMap data) | ODbL |
 
-`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area, `tools/build_landcover.py` the land cover grid (reads the WorldCover tiles' overviews over HTTP; needs `pip install -e ".[build]"`), `tools/build_breaks.py` the fire break grid from Overpass.
+`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area, `tools/build_landcover.py` the land cover grid (reads the WorldCover tiles' overviews over HTTP; needs `pip install -e ".[build]"`), `tools/build_breaks.py` the fire break grid from Overpass, `tools/build_season.py 2025` the season file from the FIRMS yearly archive.
 
 ## Limits
 
@@ -278,7 +313,7 @@ One release a day:
 - ~~A new interface~~ done in v2.3 and v3.0
 - ~~Land cover, rivers, lakes and towns as fire breaks~~ done in v4.0
 - ~~Roads, railways and rivers as fire breaks~~ done in v4.1
-- **v4.2** Season statistics and a time-lapse on the map
+- ~~Season statistics and a time-lapse on the map~~ done in v4.2
 - **v4.3** Installable web app with offline map
 - **v4.4** Public deployment and open API
 
