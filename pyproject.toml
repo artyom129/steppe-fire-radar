@@ -1,6 +1,6 @@
 [project]
 name = "steppe-fire-radar"
-version = "4.2.0"
+version = "5.0.0"
 description = "Steppe fire radar for Kazakhstan: satellite hotspots, wind-driven spread cones and villages at risk"
 readme = "README.md"
 license = "MIT"
@@ -29,7 +29,7 @@ build-backend = "setuptools.build_meta"
 packages = ["steppe_fire_radar", "steppe_fire_radar.static"]
 
 [tool.setuptools.package-data]
-steppe_fire_radar = ["static/*"]
+steppe_fire_radar = ["static/*", "static/vendor/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

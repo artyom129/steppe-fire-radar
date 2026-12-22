@@ -94,6 +94,7 @@ svg { flex: none; }
 .seg button[aria-pressed="true"] { background: var(--line-2); color: var(--text); }
 .seg-small button { padding: 6px 8px; font-size: var(--fs-0); }
 .controls > .seg:first-child button { padding: 6px 8px; }
+.controls > .seg-small button { padding: 6px; }
 
 .panel-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px; display: grid; align-content: start; gap: 18px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .view { display: grid; gap: 14px; }
@@ -233,6 +234,23 @@ details.note p { margin-top: 8px; }
 .spark { width: 100%; height: 28px; display: block; }
 .spark .bars { fill: var(--text-3); }
 .spark .cursor { fill: var(--h3); }
+
+/* what if */
+.ask {
+  width: 100%; min-height: 48px; padding: 12px 14px; text-align: left; font-weight: 600; border-radius: var(--r-s);
+  background: var(--panel-2); border: 1px solid var(--line-2); transition: border-color 0.15s, transform 0.1s var(--ease);
+}
+.ask:hover { border-color: #46503f; }
+.ask:active { transform: scale(0.99); }
+.whatif-rows { --eta-w: 104px; }
+.knobs { display: grid; gap: 12px; }
+.knob { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; font-size: var(--fs-1); }
+.knob output { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.knob input { grid-column: 1 / -1; }
+.knob.dial { grid-template-columns: auto 1fr; }
+.knob.dial output { text-align: left; }
+.knob.dial svg { width: 26px; height: 26px; fill: none; stroke: var(--h3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn[aria-pressed="true"] { border-color: var(--text); }
 
 .foot { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: var(--fs-0); color: var(--text-3); }
 

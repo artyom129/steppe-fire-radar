@@ -1,6 +1,12 @@
+import gzip
+import json
+import re
+
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from steppe_fire_radar import landcover
 from steppe_fire_radar.web import Settings, create_app
 
 
@@ -69,3 +75,44 @@ def test_config_with_bot_name(tmp_path, atlas):
 
 def test_replay_endpoint_can_be_turned_off(client):
     assert client.get("/api/replay").status_code == 404
+
+
+def test_service_worker_lists_files_that_exist(client):
+    r = client.get("/sw.js")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    assert "__BUILD__" not in r.text and "__FILES__" not in r.text
+    files = json.loads(re.search(r"const FILES = (\[.*?\]);", r.text).group(1))
+    assert {"/", "/static/app.js", "/static/worker.js", "/static/spread.js"} <= set(files)
+    assert all(client.get(f).status_code == 200 for f in files)
+
+
+def test_page_loads_nothing_from_other_sites_but_the_map(client):
+    page = client.get("/").text + client.get("/static/app.js").text + client.get("/static/app.css").text
+    hosts = set(re.findall(r"https://([a-z0-9.-]+)", page))
+    assert hosts <= {"tiles.openfreemap.org", "t.me"}
+
+
+def test_manifest_icons(client):
+    m = client.get("/manifest.webmanifest").json()
+    assert m["display"] == "standalone"
+    for icon in m["icons"]:
+        body = client.get(icon["src"]).content
+        side = int(icon["sizes"].split("x")[0])
+        assert body[:8] == b"\x89PNG\r\n\x1a\n"
+        assert (int.from_bytes(body[16:20]), int.from_bytes(body[20:24])) == (side, side)
+
+
+def test_offline_ground_is_the_server_grid(client):
+    r = client.get("/api/offline/ground")
+    rows, cols = int(r.headers["x-grid-rows"]), int(r.headers["x-grid-cols"])
+    raw = np.frombuffer(gzip.decompress(r.content), dtype=np.uint8)
+    grid = landcover.default()
+    assert raw.size == rows * cols * 2
+    assert np.array_equal(raw[: rows * cols].reshape(rows, cols), grid.codes)
+    assert np.array_equal(raw[rows * cols :].reshape(rows, cols), grid.breaks)
+
+
+def test_offline_places(client, atlas):
+    got = client.get("/api/offline/places").json()
+    assert len(got["places"]) == len(atlas.settlements)
+    assert got["fields"][:2] == ["id", "name"] and len(got["places"][0]) == len(got["fields"])

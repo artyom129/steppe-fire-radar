@@ -1,4 +1,5 @@
-import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.mjs";
+import * as maplibregl from "/static/vendor/maplibre/maplibre-gl.mjs";
+import { ask, createWhatIf, setVersion, words as keepWords } from "/static/whatif.js";
 
 const TZ = "Asia/Almaty"; // Kazakhstan uses one time zone, UTC+5, since March 2024
 const LOCALES = { kk: "kk-KZ", ru: "ru-RU", en: "en-GB" };
@@ -247,8 +248,8 @@ function plural(n, one, few, many) {
 const COLORS = { 1: "#ff4a2b", 3: "#ff8a1d", 6: "#ffc23d", 12: "#d9c98f" };
 const LEVEL_HOUR = { critical: 1, high: 3, watch: 6, later: 12 };
 const RANK = { critical: 0, high: 1, watch: 2, later: 3, near: 4 };
-const SOURCES = ["live", "demo", "replay", "season"];
-const DOCKED = new Set(["replay", "season"]);
+const SOURCES = ["live", "demo", "replay", "season", "whatif"];
+const DOCKED = new Set(["replay", "season", "whatif"]);
 const KZ = [[46.5, 40.6], [87.3, 55.4]]; // [west, south], [east, north]
 
 const params = new URLSearchParams(location.search);
@@ -258,6 +259,7 @@ const state = {
   snap: null,
   selected: null,
   opened: false,
+  offline: !navigator.onLine,
   arrived: false,
   replay: { data: null, variant: "satellite", idx: 0, timer: null },
   season: { data: null, idx: 0, timer: null, geo: null },
@@ -269,6 +271,9 @@ function readPref(key, fallback) {
 function writePref(key, value) {
   try { localStorage.setItem(key, value); } catch { /* private mode */ }
 }
+
+const config = fetch("/api/config").then((r) => r.json());
+setVersion(config.then((c) => c.version));
 
 const $ = (sel) => document.querySelector(sel);
 const t = () => T[state.lang] || T.ru;
@@ -347,6 +352,13 @@ function baseStyle(lang) {
   };
 }
 
+// the bundled ground map: drawn on this device, so it is there with no signal
+maplibregl.addProtocol("ground", async ({ url }) => {
+  const [z, x, y] = url.slice("ground://".length).split("/").map(Number);
+  await config;
+  return { data: await ask("tile", { z, x, y }) };
+});
+
 const map = new maplibregl.Map({
   container: "map",
   style: baseStyle(state.lang),
@@ -370,6 +382,9 @@ function panelPadding() {
 }
 
 map.once("style.load", () => {
+  map.addSource("ground", { type: "raster", tiles: ["ground://{z}/{x}/{y}"], tileSize: 256, minzoom: 3, maxzoom: 10, bounds: [46, 40, 88, 56] });
+  map.addLayer({ id: "ground", type: "raster", source: "ground", layout: { visibility: "none" }, paint: { "raster-resampling": "nearest", "raster-fade-duration": 0 } }, "water");
+  map.addSource("strip", { type: "geojson", data: EMPTY });
   map.addSource("border", { type: "geojson", data: EMPTY });
   map.addSource("regions", { type: "geojson", data: EMPTY });
   map.addSource("cones", { type: "geojson", data: EMPTY });
@@ -408,8 +423,16 @@ map.once("style.load", () => {
     layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": [0.8, 0], "text-anchor": "left", "text-optional": true },
     paint: { "text-color": "#efe8dc", "text-halo-color": "#0d110e", "text-halo-width": 1.6 } });
 
+  map.addSource("known", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "known", type: "symbol", source: "known", layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"],
+    "text-size": ["interpolate", ["linear"], ["get", "population"], 0, 11, 100000, 14], "symbol-sort-key": ["-", 0, ["get", "population"]], "text-padding": 6 },
+    filter: [">=", ["get", "population"], ["step", ["zoom"], 100000, 6, 10000, 8, 1000, 9.5, 0]],
+    paint: { "text-color": "#a39d90", "text-halo-color": "#0d110e", "text-halo-width": 1.4 } }, "villages");
+  map.addLayer({ id: "strip", type: "line", source: "strip", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#ece6da", "line-width": 3 } });
+  map.addLayer({ id: "strip-ends", type: "circle", source: "strip", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": "#ece6da" } });
+
   for (const id of ["hot-core", "hot-glow", "fire-ring", "cones-fill"]) {
-    map.on("click", id, (e) => { const f = e.features?.[0]; if (f?.properties.fire) openFire(f.properties.fire); });
+    map.on("click", id, (e) => { const f = e.features?.[0]; if (f?.properties.fire && state.source !== "whatif") openFire(f.properties.fire); });
     map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
   }
@@ -417,9 +440,30 @@ map.once("style.load", () => {
   fetch("/api/border").then((r) => r.json()).then((g) => map.getSource("border").setData(g)).catch(() => {});
   fetch("/api/regions").then((r) => r.json()).then((g) => map.getSource("regions").setData(g)).catch(() => {});
   mapReady = true;
+  showGround();
   drawMap();
   if (state.season.geo && state.source === "season") showSeasonDay();
+  if (state.source === "whatif") whatif.show();
 });
+
+function showGround() {
+  if (mapReady) map.setLayoutProperty("ground", "visibility", state.source === "whatif" || state.offline ? "visible" : "none");
+  showKnown();
+}
+
+/* With no signal the basemap has only the places already visited, so the bundled villages name the rest. */
+async function showKnown() {
+  if (!mapReady) return;
+  if (!state.offline) return map.getSource("known").setData(EMPTY);
+  try {
+    await config;
+    const places = await ask("places");
+    if (!state.offline) return;
+    map.getSource("known").setData(featureCollection(places.map((p) => ({ type: "Feature", properties: { label: placeName(p), population: p.population },
+      geometry: { type: "Point", coordinates: [p.lon, p.lat] } }))));
+    for (const id of ["village", "town", "city"]) map.setLayoutProperty(id, "visibility", "none");
+  } catch { /* nothing saved yet */ }
+}
 map.on("zoomend", () => drawConeLabels());
 
 function arrive(bounds) {
@@ -612,7 +656,7 @@ function renderDetail(fire) {
 }
 
 function showView(id) {
-  for (const v of ["summary-view", "detail-view", "replay-view", "season-view"]) $(`#${v}`).hidden = v !== id;
+  for (const v of ["summary-view", "detail-view", "replay-view", "season-view", "whatif-view"]) $(`#${v}`).hidden = v !== id;
   $("#panel-body").scrollTop = 0;
 }
 
@@ -964,12 +1008,14 @@ async function loadSeason() {
 }
 
 /* ---------- the dock drives whichever story is open ---------- */
-function dockToggle() { return state.source === "season" ? toggleSeason() : toggleReplay(); }
-function dockStop() { return state.source === "season" ? stopSeason() : stopReplay(); }
+function dockToggle() { if (state.source === "whatif") return whatif.toggle(); return state.source === "season" ? toggleSeason() : toggleReplay(); }
+function dockStop() { if (state.source === "whatif") return whatif.stop(); return state.source === "season" ? stopSeason() : stopReplay(); }
 function dockStep(delta) {
+  if (state.source === "whatif") return whatif.step(delta);
   if (state.source === "season") { state.season.idx += delta; showSeasonDay(); } else { state.replay.idx += delta; showReplayFrame(); }
 }
 function dockSet(i) {
+  if (state.source === "whatif") return whatif.set(i);
   if (state.source === "season") { state.season.idx = i; showSeasonDay(); } else { state.replay.idx = i; showReplayFrame(); }
 }
 
@@ -982,12 +1028,13 @@ function applyStatic() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.source === state.source)));
   const replay = state.source === "replay";
-  $("#timeline").hidden = !DOCKED.has(state.source);
+  $("#timeline").hidden = !DOCKED.has(state.source) || state.source === "whatif";
   $("#tl-spark").toggleAttribute("hidden", state.source !== "season" || !state.season.data); // an SVG element has no .hidden
   const banner = $("#banner");
-  const text = state.source === "demo" ? L10n.demoBanner : replay ? L10n.rp.banner : state.source === "season" ? L10n.ss.banner : "";
+  const text = state.source === "demo" ? L10n.demoBanner : replay ? L10n.rp.banner : state.source === "season" ? L10n.ss.banner : state.source === "whatif" ? keepWords(state.lang).banner : "";
   banner.hidden = !text;
   banner.textContent = text;
+  applyKeep();
   if (mapReady) for (const id of ["village", "town", "city"]) map.setLayoutProperty(id, "text-field", labelField(state.lang));
 }
 
@@ -1001,6 +1048,7 @@ function render() {
     if (state.season.data) { renderSeasonPanel(); showSeasonDay(); }
     return;
   }
+  if (state.source === "whatif") { whatif.render(); whatif.show(); return; }
   const s = state.snap;
   if (!s) return;
   renderSummary();
@@ -1013,6 +1061,7 @@ function render() {
 async function load() {
   if (state.source === "replay") return loadReplay();
   if (state.source === "season") return loadSeason();
+  if (state.source === "whatif") return loadWhatIf();
   const L10n = t();
   const source = state.source;
   try {
@@ -1024,7 +1073,9 @@ async function load() {
       return;
     }
     if (!r.ok) throw new Error(r.status);
+    setOffline(r.headers.has("x-from-device"));
     state.snap = await r.json();
+    applyKeep();
     if (state.selected && !state.snap.fires.some((f) => f.id === state.selected)) state.selected = null;
     const wanted = state.opened ? null : params.get("fire");
     render();
@@ -1039,6 +1090,7 @@ async function load() {
 function setSource(source) {
   if (state.replay.timer) stopReplay();
   if (state.season.timer) stopSeason();
+  whatif.reset();
   state.source = source;
   state.selected = null;
   state.snap = null;
@@ -1046,10 +1098,12 @@ function setSource(source) {
     map.getSource("burn").setData(EMPTY);
     map.setLayoutProperty("season", "visibility", source === "season" ? "visible" : "none");
     drawMap();
+    showGround();
   }
   const url = new URL(location.href);
   if (source === "live") url.searchParams.delete("source"); else url.searchParams.set("source", source);
   url.searchParams.delete("fire");
+  url.searchParams.delete("at");
   history.replaceState(null, "", url);
   applyStatic();
   if (!DOCKED.has(source)) {
@@ -1093,12 +1147,93 @@ function checkMe() {
   }, () => { out.textContent = t().noGeo; }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 }
 
-fetch("/api/config").then((r) => r.json()).then((c) => {
+config.then((c) => {
   if (!c.telegram_bot) return;
   const a = $("#tg-link");
   a.href = `https://t.me/${encodeURIComponent(c.telegram_bot)}`;
   a.hidden = false;
 }).catch(() => {});
+
+/* ---------- what if, offline and install ---------- */
+const whatif = createWhatIf({
+  map, state, $, esc, num, placeName, drawMap, reduced: REDUCED,
+  coverName: (k) => t().cover[k] || k,
+  padding: () => panelPadding(),
+  dockLabel(time, meta) { $("#tl-time").textContent = time; $("#tl-pass").textContent = meta; },
+  setRange(i, max) {
+    const slider = $("#tl-slider");
+    slider.max = String(max);
+    slider.value = String(i);
+    slider.style.setProperty("--p", `${(i / max) * 100}%`);
+  },
+});
+window.__whatif = whatif;
+whatif.onLeave(() => setSource("live"));
+
+function loadWhatIf() {
+  showView("whatif-view");
+  whatif.render();
+  const at = (params.get("at") || "").split(",").map(Number);
+  if (!state.arrived) {
+    if (at.length === 2 && at.every(Number.isFinite) && !state.opened) { state.opened = true; state.arrived = true; whatif.start(at); } else arrive();
+  }
+}
+
+function setOffline(on) {
+  if (state.offline === on) return;
+  state.offline = on;
+  if (mapReady && !on) for (const id of ["village", "town", "city"]) map.setLayoutProperty(id, "visibility", "visible");
+  showGround();
+}
+
+let installPrompt = null, saveState = "";
+function applyKeep() {
+  const K = keepWords(state.lang);
+  const live = state.source === "live" || state.source === "demo";
+  $("#open-whatif").textContent = K.open;
+  $("#save-offline").textContent = K.save;
+  $("#install").textContent = K.install;
+  $("#install").hidden = !installPrompt;
+  $("#save-offline").hidden = !("serviceWorker" in navigator) || saveState === "saved";
+  $("#save-note").hidden = !saveState;
+  $("#save-note").textContent = saveState ? K[saveState] : "";
+  $("#offline").hidden = !state.offline;
+  $("#offline").textContent = live && state.snap?.generated_at && state.source === "live" ? K.offline(dayClock(state.snap.generated_at)) : K.offlinePlain;
+}
+$("#open-whatif").addEventListener("click", () => setSource("whatif"));
+$("#save-offline").addEventListener("click", async () => {
+  saveState = "saving";
+  applyKeep();
+  try {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) { // the first visit: wait until this page goes through the worker
+      await new Promise((ok, no) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(no, 8000); });
+    }
+    const { version } = await config;
+    // from the page, not the ground worker: that one may have started before the service worker took over
+    const must = ["ground", "places"].map((k) => fetch(`/api/offline/${k}?v=${version}`));
+    if ((await Promise.all(must)).some((r) => !r.ok)) throw new Error("ground");
+    await ask("load");
+    await Promise.all(["/api/config", "/api/border", "/api/regions", "/api/snapshot?source=live", "/api/snapshot?source=demo", "/api/season", "https://tiles.openfreemap.org/planet"].map((u) => fetch(u)));
+    // letters for place names: Latin, Cyrillic and Kazakh
+    const letters = ["0-255", "256-511", "1024-1279"].map((r) => fetch(`https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/${r}.pbf`));
+    if ((await Promise.all(letters)).some((r) => !r.ok)) throw new Error("fonts");
+    await navigator.storage?.persist?.();
+    saveState = "saved";
+  } catch {
+    saveState = "saveFailed";
+  }
+  applyKeep();
+});
+$("#install").addEventListener("click", async () => {
+  await installPrompt.prompt();
+  installPrompt = null;
+  applyKeep();
+});
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; applyKeep(); });
+addEventListener("offline", () => { setOffline(true); applyKeep(); });
+addEventListener("online", () => { setOffline(false); applyKeep(); if (state.source === "live") load(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 /* ---------- phone bottom sheet: tap or drag the handle ---------- */
 function setupSheet() {

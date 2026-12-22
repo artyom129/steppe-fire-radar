@@ -1,3 +1,3 @@
 """Steppe Fire Radar: satellite fire hotspots, wind-driven spread cones and villages at risk in Kazakhstan."""
 
-__version__ = "4.2.0"
+__version__ = "5.0.0"

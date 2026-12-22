@@ -8,11 +8,11 @@
   <title>Steppe Fire Radar</title>
   <meta name="description" content="Степные пожары Казахстана со спутников, прогноз огня на 12 часов по ветру и сёла под угрозой.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="/static/vendor/golos/golos.css">
+  <link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -40,6 +40,7 @@
     </header>
 
     <div class="panel-body" id="panel-body" tabindex="-1">
+      <p class="banner" id="offline" role="status" hidden></p>
       <p class="banner" id="banner" hidden></p>
 
       <section class="view" id="summary-view">
@@ -55,6 +56,7 @@
           </a>
         </div>
         <p class="mine-result" id="mine-result" aria-live="polite" hidden></p>
+        <button class="ask" id="open-whatif"></button>
 
         <h2 class="h" data-i18n="atRisk">Сёла под угрозой</h2>
         <ol class="rows" id="villages"></ol>
@@ -65,8 +67,14 @@
       <section class="view" id="detail-view" hidden></section>
       <section class="view" id="replay-view" hidden></section>
       <section class="view" id="season-view" hidden></section>
+      <section class="view" id="whatif-view" hidden></section>
 
       <footer class="foot">
+        <div class="actions" id="keep">
+          <button class="btn" id="save-offline"></button>
+          <button class="btn" id="install" hidden></button>
+        </div>
+        <p id="save-note" role="status" hidden></p>
         <p data-i18n="disclaimer">Оценка по спутникам и модели, не замена МЧС. Видите огонь, звоните 112.</p>
         <p><span data-i18n="sources">Данные:</span> NASA FIRMS, MODIS, ESA WorldCover 2021, Open-Meteo, OpenStreetMap, GeoNames</p>
       </footer>

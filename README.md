@@ -4,10 +4,10 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-4.2.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-5.0.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-96%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-113%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
@@ -24,6 +24,21 @@ Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them int
 ## What's new
 
 <details open>
+<summary><b>v5.0</b>, 22 December 2026: works with no signal</summary>
+
+- "What if it burns here?": tap anywhere in Kazakhstan, set the wind, and see where the fire gets in 12 hours, which villages it reaches and when. The fire model runs in the browser, a typical run takes 0.1 to 0.6 s on a desktop, and the zone follows the slider under your finger
+- The weather comes from the Open-Meteo forecast hour by hour, or from the sliders. The radar says why when a fire would not spread: snow, damp grass or nothing to burn
+- Draw a ploughed strip and see whether it holds. In the example below a 20 m strip cuts the burned area from 763 to 49 km² and saves three of four villages, while a 4 m strip changes nothing
+- The radar installs on a phone or a computer. One button saves the ground map, 13,379 villages and the latest data, about 3 MB, and then everything opens without a connection, with the time of the data shown
+- A ground map drawn on the device from the bundled grid: forest, steppe, fields, water, towns and roads
+- The browser model is checked against the server one cell by cell on five landscapes, to nine digits
+- Larger towns carry their current names in Russian and Kazakh; the font and the map library are bundled
+
+<img src="docs/screenshots/whatif.png" alt="A what-if fire near a lake in Kostanay region stopped by a ploughed strip 20 m wide" width="100%">
+
+</details>
+
+<details>
 <summary><b>v4.2</b>, 19 December 2026: the whole 2025 season</summary>
 
 - A new "Season" tab: every vegetation fire the satellites saw in Kazakhstan in 2025, from the FIRMS yearly archive of Suomi NPP and NOAA-20 (90,657 hotspots, 860 KB, bundled)
@@ -159,6 +174,8 @@ Since v4.1 roads, railways, rivers and canals from OpenStreetMap stand between c
 
 Grass dryness (curing) comes from satellite greenness (Burgan and Hartford 1993): the latest MODIS NDVI of the area is placed between that area's season minimum and maximum over the past five years, and dryness is 100 % minus that share. When no satellite value is ready, a month table stands in: last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
+Since v5.0 the same model also runs in the browser (`static/spread.js`, in a worker), on the same land cover and fire break grids, which the device downloads once as a 2.8 MB file. `tests/test_browser_model.py` runs both on the same ground and compares the arrival time in every cell. A ploughed strip is a fire break of the chosen width, breached by the same Wilson formula as a road.
+
 ## Does it work? The 2023 fire, replayed
 
 On 8 June 2023 a fire started in the Semey Ormany reserve in Abay region. It burned 63,333 ha and 14 people died. The radar replays it from the FIRMS archive: at every satellite pass it sees only the hotspots and weather known at that moment, draws its zones, and is then scored against what the satellites saw later. A village counts as reached when a hotspot appears within 1 km of it.
@@ -236,9 +253,12 @@ To run your own: create a bot with [@BotFather](https://t.me/BotFather), then st
 <td><img src="docs/screenshots/check-me.png" alt="Check my location"></td>
 <td><img src="docs/screenshots/fire.png" alt="Fire card with the four zones"></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/offline.png" alt="No connection: a what-if fire near Temirtau on the ground map stored on the device"></td>
+</tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="Phone layout" width="220"></p>
+<p align="center"><img src="docs/screenshots/phone.png" alt="Phone layout" width="220"> <img src="docs/screenshots/phone-whatif.png" alt="What if on a phone" width="220"></p>
 
 ## Run it
 
@@ -250,7 +270,7 @@ pip install -e ".[dev]"
 python -m steppe_fire_radar serve                   # http://127.0.0.1:8000
 ```
 
-Open `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, `/?source=season` for the 2025 season, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
+Open `/?source=whatif&at=52.5,64.2` for a what-if fire, `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, `/?source=season` for the 2025 season, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
 
 ```bash
 python -m steppe_fire_radar snapshot          # live
@@ -283,6 +303,8 @@ python -m steppe_fire_radar snapshot --demo
 | `GET /api/season?year=` | One season: totals, months, regions, the worst days, the largest fires, daily counts and every hotspot by day for the time-lapse |
 | `GET /api/regions` | The 20 regions as GeoJSON |
 | `GET /api/border` | Kazakhstan's border |
+| `GET /api/offline/ground` | Land cover and fire breaks of the whole country, one byte per cell each, gzipped; the grid size is in the `X-Grid-*` headers |
+| `GET /api/offline/places` | Every settlement as compact rows |
 | `GET /api/health` | Version and the time of the last live download |
 
 ## Data
@@ -314,8 +336,8 @@ One release a day:
 - ~~Land cover, rivers, lakes and towns as fire breaks~~ done in v4.0
 - ~~Roads, railways and rivers as fire breaks~~ done in v4.1
 - ~~Season statistics and a time-lapse on the map~~ done in v4.2
-- **v4.3** Installable web app with offline map
-- **v4.4** Public deployment and open API
+- ~~Installable web app with offline map~~ done in v5.0, together with the fire model in the browser
+- **v5.1** Public deployment and open API
 
 ## Author
 

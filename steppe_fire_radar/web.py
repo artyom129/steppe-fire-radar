@@ -14,10 +14,10 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, replay, season, service
+from . import __version__, offline, replay, season, service
 from .alerts import check_point
 from .bot import Bot, BotStore, TelegramAPI
 from .greenness import LiveGreenness
@@ -83,6 +83,7 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         store.save(service.demo_snapshot(atlas))
+        threading.Thread(target=offline.ground, name="ground", daemon=True).start()
         task = asyncio.create_task(refresher()) if settings.live else None
         if bot:
             threading.Thread(target=bot.run_forever, name="telegram-bot", daemon=True).start()
@@ -201,6 +202,31 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
             "telegram_bot": bool(bot),
             "alerts_sent": state.get("alerts_sent", 0),
         }
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> Response:
+        # served from the root so that it controls the whole site; browsers re-check it on every visit
+        return Response(offline.service_worker(), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest() -> JSONResponse:
+        return JSONResponse(offline.MANIFEST, media_type="application/manifest+json")
+
+    @app.get("/api/offline/ground")
+    def offline_ground() -> Response:
+        """Land cover, then fire breaks: one byte per cell, rows north to south, gzipped. Sizes are in X-Grid-*."""
+        found = offline.ground()
+        if found is None:
+            raise HTTPException(404, detail="This server has no land cover grid.")
+        body, headers = found
+        # already gzipped as a file, so the middleware must not compress it again
+        headers = {**headers, "Content-Encoding": "identity", "Cache-Control": "public, max-age=86400"}
+        return Response(body, media_type="application/gzip", headers=headers)
+
+    @app.get("/api/offline/places")
+    def offline_places() -> JSONResponse:
+        """Every settlement in Kazakhstan as compact rows."""
+        return JSONResponse(offline.places(atlas), headers={"Cache-Control": "public, max-age=86400"})
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

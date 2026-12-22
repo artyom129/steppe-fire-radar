@@ -1,3 +1,6 @@
+from steppe_fire_radar.places import CURRENT_NAMES
+
+
 def test_current_regions_include_2022_reform(atlas):
     isos = {f["properties"]["iso"] for f in atlas.regions_geojson["features"]}
     assert len(isos) == 20
@@ -19,3 +22,12 @@ def test_settlements_index(atlas):
     assert len(atlas.settlements) > 13000
     found = atlas.settlements_in_bbox(47.9, 80.3, 48.0, 80.5)
     assert any(s.name == "Ayagoz" and s.name_kk == "Аягөз" for s in found)
+
+
+def test_towns_carry_their_current_names(atlas):
+    names = {s.id: (s.name_ru, s.name_kk) for s in atlas.settlements}
+    assert set(CURRENT_NAMES) <= set(names)
+    assert names["1526273"] == ("Астана", "Астана")
+    assert names["1519922"] == ("Кызылорда", "Қызылорда")
+    towns = {n for s in atlas.settlements if s.population >= 100_000 for n in (s.name_ru, s.name_kk)}
+    assert not towns & {"Алма-Ата", "Ак-Мола", "Ак-Мечеть", "Чимкент", "Вірний", "Акмолінськ"}
