@@ -1,8 +1,11 @@
 /* Heavy work off the page's thread: the ground grid, the fire model and the offline map tiles. */
+import { decodeRoads, escapes } from "./escape.js";
+import { aim, gather } from "./fires.js";
+import { planStrip } from "./shield.js";
 import { burned, cutWindow, isochrone, maxReachKm, plough, reachedBox, simulate, villagesReached } from "./spread.js";
 
-const FRAME_H = 0.25, MAX_REACH_KM = 120;
-let ready = null;
+const FRAME_H = 0.25, MAX_REACH_KM = 120, ROADS_KM = 40, ZONES_H = [1, 3, 6, 12];
+let ready = null, roads = null, kept = { key: "" };
 
 async function load(version) {
   const [ground, places] = await Promise.all([
@@ -32,15 +35,58 @@ function ensure(version) {
   return ready;
 }
 
+function ensureRoads(version) {
+  roads ??= (async () => {
+    const res = await fetch(`/api/offline/roads?v=${version}`);
+    if (!res.ok) throw new Error("no road data");
+    return decodeRoads(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  })().catch((e) => { roads = null; throw e; });
+  return roads;
+}
+
+const inside = (win, places) => places.filter((p) => p.lat < win.north && p.lat > win.north - win.rows / win.perDeg && p.lon > win.west && p.lon < win.west + win.cols / win.perDeg);
+const windowFor = (grid, front, weather) => cutWindow(grid, front, Math.min(MAX_REACH_KM, maxReachKm(weather)) + 3);
+
+/* The fires around the one on the screen, worked out once and kept for the questions that follow about its villages. */
+async function around({ version, fires, listed, hours }) {
+  const { grid, places } = await ensure(version), key = JSON.stringify([fires, hours]);
+  if (kept.key !== key) kept = { key, world: gather(grid, places, fires, hours, listed) };
+  return kept.world;
+}
+
+/* Which way out of a village in the path of the fire, and which numbered roads nearby it cuts. */
+async function exits({ village, now, ...args }) {
+  const [world, network] = await Promise.all([around(args), ensureRoads(args.version)]), { hours } = args;
+  const { win, sim, near, fires } = world, target = aim(world, village, hours);
+  const km = ([lat, lon]) => 111.195 * Math.hypot(lat - village.lat, (lon - village.lon) * Math.cos((village.lat * Math.PI) / 180));
+  const found = escapes(network, win, sim, { hours, now, villages: [target], places: near.some((p) => p.id === village.id) ? near : [...near, village] });
+  return { way: found.ways[0], roads: found.roads.filter((r) => km(r.at) <= ROADS_KM), eta: target.eta, others: fires.length - 1 };
+}
+
+/* Where to plough so that no fire comes to the village, and what the fires do then. */
+async function shield({ village, tractor, now, ...args }) {
+  const world = await around(args), { hours } = args, { win, sim, fires } = world, target = aim(world, village, hours);
+  const about = { eta: target.eta, others: fires.length - 1 };
+  if (target.apart || target.eta <= now) return { ok: false, why: target.apart ? "apart" : "here", ...about };
+  const { sim: after, win: fenced, ...plan } = planStrip(win, sim, { fires, hours, villages: [target], tractor, now });
+  if (!plan.ok) return { ...plan, ...about };
+  const all = [...world.villages.filter((v) => v.id !== target.id), target], still = new Set(villagesReached(fenced, after, all, hours).map((v) => v.id));
+  const zones = {};
+  fires.forEach((f, k) => {
+    if (!f.joined) return;
+    const box = reachedBox(fenced, after.each[k], hours);
+    zones[f.id] = ZONES_H.filter((h) => h <= hours).map((hour) => ({ hour, polygons: isochrone(fenced, after.each[k], hour, box) }));
+  });
+  return { ...plan, ...about, zones, saved: all.filter((v) => !still.has(v.id)).map((v) => v.id) };
+}
+
 async function run({ version, front, weather, curing, strip, hours }) {
   const { grid, places } = await ensure(version);
   const [[lat, lon]] = front;
   const r = Math.floor((grid.north - lat) * grid.perDeg), c = Math.floor((lon - grid.west) * grid.perDeg);
   const cover = r < 0 || c < 0 || r >= grid.rows || c >= grid.cols ? 0 : Math.floor(grid.codes[r * grid.cols + c] / 10);
   if (cover === 0) return { cover, frames: [], villages: [], spared: [], burned: { km2: 0, mix: [] } }; // no ground data here
-  const reach = Math.min(MAX_REACH_KM, maxReachKm(weather.slice(0, hours))) + 3;
-  const win = cutWindow(grid, front, reach);
-  const near = places.filter((p) => p.lat < win.north && p.lat > win.north - win.rows / win.perDeg && p.lon > win.west && p.lon < win.west + win.cols / win.perDeg);
+  const win = windowFor(grid, front, weather.slice(0, hours)), near = inside(win, places);
   const free = strip ? villagesReached(win, simulate(win, front, weather, curing, hours), near, hours) : null;
   if (strip) plough(win, strip);
   const sim = simulate(win, front, weather, curing, hours);
@@ -86,7 +132,7 @@ async function tile({ version, z, x, y }) {
   return createImageBitmap(px);
 }
 
-const JOBS = { run, tile, places: async ({ version }) => (await ensure(version)).places, load: async ({ version }) => { await ensure(version); return true; } };
+const JOBS = { run, tile, exits, shield, places: async ({ version }) => (await ensure(version)).places, load: async ({ version }) => { await ensure(version); return true; } };
 
 onmessage = async ({ data: { id, job, args } }) => {
   try {

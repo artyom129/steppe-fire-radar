@@ -4,15 +4,15 @@
 
 **Where the steppe is burning in Kazakhstan, where the fire goes next, and which villages it reaches before the next satellite pass.**
 
-[![version](https://img.shields.io/badge/version-5.0.0-b3161b)](#whats-new)
+[![version](https://img.shields.io/badge/version-6.0.0-b3161b)](#whats-new)
 [![CI](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/artyom129/steppe-fire-radar/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-24301f)
-![tests](https://img.shields.io/badge/tests-113%20passed-56614e)
+![tests](https://img.shields.io/badge/tests-135%20passed-56614e)
 [![license](https://img.shields.io/badge/license-MIT-e2e5d7)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
 
-<img src="docs/screenshots/fire.png" alt="A steppe fire in Abay region with its 1, 3, 6 and 12 hour spread zones and the villages inside them" width="100%">
+<img src="docs/screenshots/plan-en.png" alt="A fire in Abay Region: a white 5.6 km strip around Koshkental, the fire goes past the village, the blue line shows the road to leave by" width="100%">
 
 </div>
 
@@ -20,10 +20,26 @@ Every summer and autumn grass fires run across the Kazakh steppe. On open ground
 
 Steppe Fire Radar is that map. It takes NASA satellite hotspots, groups them into fires, pulls the wind, temperature and humidity at each fire, and runs a published grassland fire model forward twelve hours, up to the next satellite pass. Every village inside the forecast zone gets an arrival time, and anyone who subscribed to it in Telegram gets a message.
 
+Tap a village at risk and the radar answers two questions: where to plough the shortest strip that holds the fire, and which road to leave by. Each answer comes with a deadline. In the picture above the strip is white and the road is blue. The steps to open this plan in the demo are in [Run it](#run).
+
 <a id="whats-new"></a>
 ## What's new
 
 <details open>
+<summary><b>v6.0</b>, 27 December 2026: where to plough and which way to leave</summary>
+
+- "Start ploughing by 17:25": tap a village at risk and the radar finds the shortest strip that holds the fire. Lakes, rivers and wide roads count as ready-made parts of the shield, so Sergiopol in the demo needs only 550 m
+- "Leave by 17:15": the radar names the nearest village clear of the fire, the road number, the last minute to set off, and the detour if one is left
+- When another fire burns nearby, the radar counts them together: the road keeps clear of both, and the strip holds every fire that heads for the village
+- Pick how many tractors there are: 1, 2, 3 or 5. The strip and the times are worked out again. When there is no time to plough, the radar says so and puts the way out first
+- Every plan goes through the fire model before it is shown. The zones on the map are drawn with the strip in place, so you see the fire go around the village
+- The strip downloads as a GPX track for the navigator in the cab
+- 195,000 km of OpenStreetMap roads are bundled, 1.2 MB. The device works out the plan itself, and the "Save for offline use" button now keeps the roads too, so it works with no signal
+- In the tests a second model, the server one, checks the strips: on the ground around five real villages the fire does not get to the houses
+
+</details>
+
+<details>
 <summary><b>v5.0</b>, 22 December 2026: works with no signal</summary>
 
 - "What if it burns here?": tap anywhere in Kazakhstan, set the wind, and see where the fire gets in 12 hours, which villages it reaches and when. The fire model runs in the browser, a typical run takes 0.1 to 0.6 s on a desktop, and the zone follows the slider under your finger
@@ -158,11 +174,18 @@ flowchart LR
     I -- no --> W["Open-Meteo<br/>wind, temp, RH, snow"]
     W --> M["CSIRO grassland model<br/>rate of spread per hour"]
     N["MODIS NDVI<br/>grass dryness"] --> M
-    L["ESA WorldCover<br/>forest, steppe, fields, water, towns"] --> M
+    L["ESA WorldCover, OSM<br/>forest, steppe, fields, water, towns, roads"] --> M
     M --> Z["Arrival time per cell<br/>zones +1, +3, +6, +12 h"]
-    G["GeoNames + OSM<br/>13 379 settlements, 20 regions"] --> V
+    G["GeoNames + OSM<br/>13,379 settlements, 20 regions"] --> V
     Z --> V["Villages in each zone<br/>with arrival time"]
-    V --> UI["Map and API"]
+    R["OpenStreetMap roads"] --> S["The strip<br/>where to plough, when to start"]
+    R --> E["The way out<br/>which road, when to leave"]
+    Z --> S
+    Z --> E
+    S --> UI["Map"]
+    E --> UI
+    V --> UI
+    V --> A["API"]
     V --> TG["Telegram alerts"]
 ```
 
@@ -175,6 +198,30 @@ Since v4.1 roads, railways, rivers and canals from OpenStreetMap stand between c
 Grass dryness (curing) comes from satellite greenness (Burgan and Hartford 1993): the latest MODIS NDVI of the area is placed between that area's season minimum and maximum over the past five years, and dryness is 100 % minus that share. When no satellite value is ready, a month table stands in: last season's dead grass stays fully cured through winter and the spring fire season, green-up lowers it in May and June, and by August the steppe is dry again. Snow deeper than 2 cm stops spread.
 
 Since v5.0 the same model also runs in the browser (`static/spread.js`, in a worker), on the same land cover and fire break grids, which the device downloads once as a 2.8 MB file. `tests/test_browser_model.py` runs both on the same ground and compares the arrival time in every cell. A ploughed strip is a fire break of the chosen width, breached by the same Wilson formula as a road.
+
+### The plan for a village
+
+Since v6.0 the radar looks for a strip and a way out for the village. The browser works out both from the time the fire gets to every cell. Fires within 100 km of the chosen one are counted with it (`static/fires.js`), each with its own weather and satellite pass.
+
+Where to plough (`static/shield.js`):
+
+- Fire goes from cell to cell and has many ways to the village. The shortest strip that crosses all of them is called a minimum cut, and maximum flow finds it exactly (Ford and Fulkerson 1956, Dinic 1970).
+- The price of a cut is the length of the strip on the ground times the number of plough passes. The edge weights for that follow Boykov and Kolmogorov (2003).
+- Water, buildings and roads that hold this fire on their own cost nothing, and the strip joins them up. The line never crosses water, houses, forest or reeds, where a tractor cannot go.
+- Then the line is pulled tight, so the tractor does not follow the steps of the cells.
+- The width comes from the Wilson formula, worked out for the head of the fire in the hardest hour still ahead.
+- A tractor sets off in half an hour, drives at 8 km/h and takes 3 m per pass. Ground the fire reaches before the work is done, or within half an hour after it, is ruled out.
+- When several strips take nearly the same work, up to 30 % apart, the one that can start later wins. When there is no time for any of them, the radar tries short arcs right beside the village.
+- The finished plan is run through the fire model. The radar shows it if the village stays clear, and says until what hour the estimate runs.
+
+Which road to leave by (`static/escape.js`):
+
+- The way out is searched on OpenStreetMap roads. A road counts as cut half an hour before the fire gets to its shoulder, even when the road itself would hold the fire.
+- A search from the village finds the quickest way to the nearest village more than 5 km from the fire, and the last minute to set off on it.
+- A search back from the safe places finds the last minute when any way out is open.
+- Speeds are held down for smoke and a line of cars: 60 km/h on highways, 35 on village roads.
+
+`tests/test_plan.py` hands the strips to the server model and compares the cut with a second algorithm on random grids.
 
 ## Does it work? The 2023 fire, replayed
 
@@ -205,7 +252,7 @@ What the replay showed:
 - In the Semey pine forest the Canadian C-3 model alone ran at 1.2 to 1.7 km/h, while the satellites show the front moving about 2.6 km/h by day on 8 June. With C-3 alone the replay warned nobody. The grass under the pines is what carried the fire, so a forest cell takes the faster of the two.
 - On the night of 8 to 9 June the fire covered 8.6 km in 51 minutes and reached Uspenka. ERA5 shows a wind of 8 km/h that night: the squall that drove the fire is not in the weather data, and no model fed with it could predict that run.
 
-Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. Land cover came in v4.0, roads and rivers in v4.1. Ploughed fire strips around villages are not in OpenStreetMap, so they are still missing.
+Nothing in the model was fitted to this fire: the dryness formula and the five-year baseline are general, and the replay uses only images that existed at each moment. Land cover came in v4.0, roads and rivers in v4.1. Ploughed fire strips around villages are not in OpenStreetMap, so the replay does not count them.
 
 ## The 2025 season in numbers
 
@@ -258,8 +305,9 @@ To run your own: create a bot with [@BotFather](https://t.me/BotFather), then st
 </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="Phone layout" width="220"> <img src="docs/screenshots/phone-whatif.png" alt="What if on a phone" width="220"></p>
+<p align="center"><img src="docs/screenshots/phone.png" alt="Phone layout" width="220"> <img src="docs/screenshots/phone-whatif.png" alt="What if on a phone" width="220"> <img src="docs/screenshots/phone-plan.png" alt="The plan for a village on a phone" width="220"></p>
 
+<a id="run"></a>
 ## Run it
 
 ```bash
@@ -270,7 +318,15 @@ pip install -e ".[dev]"
 python -m steppe_fire_radar serve                   # http://127.0.0.1:8000
 ```
 
-Open `/?source=whatif&at=52.5,64.2` for a what-if fire, `/?source=demo` for the August demo, `/?source=replay` for the 2023 fire, `/?source=season` for the 2025 season, and add `&lang=kk` for the Kazakh interface. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
+How to open the plan for a village:
+
+1. Open <http://127.0.0.1:8000/?lang=en> and press "Demo".
+2. Press the fire in Abay Region, on the map or in the "Fires" list.
+3. In the "Villages near this fire" list press Koshkental.
+
+The plan opens under the village: start ploughing by 17:25, leave by 17:15. The address `/?source=demo&fire=bdb2630b66&village=12161031&lang=en` opens the same plan at once.
+
+`/?source=demo` opens the August demo, `/?source=whatif&at=52.5,64.2` works out a what-if fire, `/?source=replay` shows the 2023 fire and `/?source=season` the whole 2025 season. The page starts in Russian: add `&lang=en` for English or `&lang=kk` for Kazakh. The replay score in the terminal: `python -m steppe_fire_radar replay`. A one-off analysis as JSON:
 
 ```bash
 python -m steppe_fire_radar snapshot          # live
@@ -304,6 +360,7 @@ python -m steppe_fire_radar snapshot --demo
 | `GET /api/regions` | The 20 regions as GeoJSON |
 | `GET /api/border` | Kazakhstan's border |
 | `GET /api/offline/ground` | Land cover and fire breaks of the whole country, one byte per cell each, gzipped; the grid size is in the `X-Grid-*` headers |
+| `GET /api/offline/roads` | Road network for the way out: gzip, a JSON header that lists the arrays, then the arrays |
 | `GET /api/offline/places` | Every settlement as compact rows |
 | `GET /api/health` | Version and the time of the last live download |
 
@@ -316,14 +373,18 @@ python -m steppe_fire_radar snapshot --demo
 | [MODIS MOD13Q1](https://modis.ornl.gov/) via ORNL DAAC | Greenness for grass dryness, 250 m, 16-day | NASA open data |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) v200 | Land cover, 10 m folded to ~440 x 290 m | CC BY 4.0 |
 | [GeoNames](https://www.geonames.org/) | Settlements with Kazakh and Russian names | CC BY 4.0 |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions; roads, railways, rivers and canals as fire breaks | ODbL |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Border, regions; roads, railways, rivers and canals as fire breaks; the road network for the way out | ODbL |
 | [OpenFreeMap](https://openfreemap.org/) | Vector basemap (OpenMapTiles, OpenStreetMap data) | ODbL |
 
-`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area, `tools/build_landcover.py` the land cover grid (reads the WorldCover tiles' overviews over HTTP; needs `pip install -e ".[build]"`), `tools/build_breaks.py` the fire break grid from Overpass, `tools/build_season.py 2025` the season file from the FIRMS yearly archive.
+`tools/build_data.py` rebuilds the bundled settlements and regions from these sources, `tools/build_replay.py` the 2023 replay (FIRMS yearly archive and Open-Meteo historical weather), `tools/build_greenness.py` the MODIS greenness of the replay area, `tools/build_landcover.py` the land cover grid (reads the WorldCover tiles' overviews over HTTP; needs `pip install -e ".[build]"`), `tools/build_breaks.py` the fire break grid from Overpass, `tools/build_season.py 2025` the season file from the FIRMS yearly archive, `tools/build_roads.py` the road network from the [Geofabrik](https://download.geofabrik.de/asia/kazakhstan.html) extract (a file of about 230 MB; needs `pip install osmium`).
 
 ## Limits
 
-The radar is an estimate. Satellites pass a few times a day and FIRMS publishes with a delay of about three hours, so a small fire or one under cloud can be missed, and the zones are counted from the last pass, not from now. The fire model was fitted on Australian grassland, which burns much like the Kazakh steppe but not exactly. Rivers, lakes, towns, roads and railways now stop or slow the fire, but ploughed strips are not mapped, embers blown across a road are not modelled, and the land cover is from 2021. The break widths are typical values for each road class, not measured ones. Forest is modelled as pine; birch stands burn slower than that. It does not replace emergency services: if you see fire, call 112.
+The radar is an estimate. Satellites pass a few times a day and FIRMS publishes with a delay of about three hours, so a small fire or one under cloud can be missed, and the zones are counted from the last pass, not from now. The fire model was fitted on Australian grassland, which burns much like the Kazakh steppe but not exactly. Rivers, lakes, towns, roads and railways now stop or slow the fire, but strips that are already ploughed are not on the map, embers blown across a road are not modelled, and the land cover is from 2021. Road widths are typical values for each class, not measured ones. Forest is modelled as pine; birch stands burn slower than that.
+
+The strip and the way out are worked out on cells of about 440 by 290 m, so the exact line for the plough is chosen on the spot. The forecast runs for 12 hours from the last satellite pass, and the radar does not vouch for the strip beyond that. It does not see real smoke, traffic jams or closed roads. On the map 2,514 of the 13,379 settlements have no road to the rest of the network. Emergency services and local authorities decide on ploughing and evacuation.
+
+The radar does not replace emergency services. If you see fire, call 112.
 
 ## Roadmap
 
@@ -337,7 +398,9 @@ One release a day:
 - ~~Roads, railways and rivers as fire breaks~~ done in v4.1
 - ~~Season statistics and a time-lapse on the map~~ done in v4.2
 - ~~Installable web app with offline map~~ done in v5.0, together with the fire model in the browser
-- **v5.1** Public deployment and open API
+- ~~Where to plough a strip and which road to leave by~~ done in v6.0
+- **v6.1** A plan for each of the 13,379 settlements: a ring around the village, and how much to plough by region and nationwide
+- **v6.2** Public deployment and open API
 
 ## Author
 

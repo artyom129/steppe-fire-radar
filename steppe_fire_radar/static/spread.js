@@ -5,7 +5,7 @@
 export const SAMPLES = 9;
 export const MOVE_RADIUS = 12;
 const N_COVER = 11, FOREST = 1, SHRUB = 2, GRASS = 3;
-const NON_BURNABLE = new Set([5, 7, 8]);
+export const NON_BURNABLE = new Set([5, 7, 8]);
 const SNOW_STOP_M = 0.02;
 const PASTURE = {
   eaten_out: [0.027, 0.55, 0.1045, 0.3575],
@@ -89,7 +89,7 @@ for (let dr = -MOVE_RADIUS; dr <= MOVE_RADIUS; dr++) {
 }
 
 /* Binary heap on typed arrays: (time, cell). */
-class Heap {
+export class Heap {
   constructor(cap = 1 << 16) {
     this.k = new Float64Array(cap);
     this.v = new Int32Array(cap);
@@ -133,6 +133,43 @@ class Heap {
   }
 }
 
+/* Width of bare ground, in metres, that stops the head of the fire in every cell, for any hour from `since[i]` on.
+   The same Wilson (1988) formula as in `simulate`, solved for the width; 0 where nothing burns. */
+export function holdingWidth(win, weather, curing, since = null) {
+  const { rows, cols, perDeg } = win, n = rows * cols;
+  const { dx, dy } = cellSize(win);
+  const { head } = hourlyTables(weather);
+  const cc = curingCoeff(curing);
+  const chance = 1 - (1 - BREACH_CUT) ** (100 / (Math.sqrt(dx * dy) * 1000)); // per 100 m, so that a whole cell holds
+  const base = BREACH_A - Math.log(chance / (1 - chance));
+  // hardest fire each cover can still see, hour by hour from the end of the forecast backwards
+  const worst = Array.from({ length: weather.length + 1 }, () => new Float64Array(N_COVER));
+  for (let h = weather.length - 1; h >= 0; h--) {
+    for (let code = 0; code < N_COVER; code++) {
+      let rate = head[h][code] * cc, fuel = LOADS[code];
+      if (code === FOREST) {
+        rate = head[h][FOREST];
+        const grass = head[h][GRASS] * cc;
+        if (grass > rate) { rate = grass; fuel = LOADS[GRASS]; }
+      }
+      worst[h][code] = Math.max(worst[h + 1][code], (HEAT * fuel * rate) / 3.6);
+    }
+  }
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const code = Math.floor(win.codes[i] / 10), share = NON_BURNABLE.has(code) ? 0 : 1 - (win.codes[i] % 10) / SAMPLES;
+    const from = since ? Math.min(weather.length, Math.trunc(since[i])) : 0;
+    const intensity = worst[from][code] * share;
+    if (intensity > 0) out[i] = (base + BREACH_I * intensity) / (code === FOREST || code === SHRUB ? BREACH_TREES : BREACH_OPEN);
+  }
+  return out;
+}
+
+export function cellSize(win) {
+  const dy = 111.195 / win.perDeg;
+  return { dy, dx: dy * Math.cos(((win.north - win.rows / win.perDeg / 2) * Math.PI) / 180) };
+}
+
 /* win: { rows, cols, north, west, perDeg, codes (cover * 10 + unburnable samples), breaks (metres) }
    front: [[lat, lon], ...]; weather: [{ wind, from, temp, rh, snow }], one per hour. */
 export function simulate(win, front, weather, curing, hours) {
@@ -144,8 +181,7 @@ export function simulate(win, front, weather, curing, hours) {
     cover[i] = Math.floor(win.codes[i] / 10);
     share[i] = NON_BURNABLE.has(cover[i]) ? 0 : 1 - (win.codes[i] % 10) / SAMPLES;
   }
-  const dy = 111.195 / perDeg;
-  const dx = dy * Math.cos(((win.north - rows / perDeg / 2) * Math.PI) / 180);
+  const { dx, dy } = cellSize(win);
   const arrival = new Float64Array(n).fill(Infinity);
   const heap = new Heap();
   for (const [lat, lon] of front) {
@@ -229,25 +265,59 @@ export function cutWindow(grid, front, reachKm) {
   return { rows, cols, north: grid.north - r0 / p, west: grid.west + c0 / p, perDeg: p, codes, breaks };
 }
 
-/* A ploughed strip as cells joined side to side, so no diagonal step slips between two of them. */
-export function plough(win, strip) {
-  const cell = ([lat, lon]) => [Math.floor((win.north - lat) * win.perDeg), Math.floor((lon - win.west) * win.perDeg)];
-  const mark = (r, c) => {
-    if (r < 0 || c < 0 || r >= win.rows || c >= win.cols) return;
-    const i = r * win.cols + c;
-    win.breaks[i] = Math.max(win.breaks[i], strip.width);
-  };
-  for (let k = 1; k < strip.points.length; k++) {
-    let [r, c] = cell(strip.points[k - 1]);
-    const [r1, c1] = cell(strip.points[k]);
-    const dr = Math.abs(r1 - r), dc = Math.abs(c1 - c), sr = Math.sign(r1 - r), sc = Math.sign(c1 - c);
-    let i = 0, j = 0;
-    mark(r, c);
-    while (i < dr || j < dc) {
-      if (j >= dc || (i < dr && (1 + 2 * i) * dc < (1 + 2 * j) * dr)) { r += sr; i++; } else { c += sc; j++; }
-      mark(r, c);
+/* The first hour at which anything within `reach` cells of each cell burns. */
+export function earliestNear(arrival, rows, cols, reach) {
+  const pass = (src, lines, length, at) => {
+    const out = new Float64Array(src.length);
+    for (let l = 0; l < lines; l++) {
+      for (let i = 0; i < length; i++) {
+        let least = Infinity;
+        for (let j = Math.max(0, i - reach); j <= Math.min(length - 1, i + reach); j++) least = Math.min(least, src[at(l, j)]);
+        out[at(l, i)] = least;
+      }
     }
+    return out;
+  };
+  return pass(pass(arrival, rows, cols, (r, c) => r * cols + c), cols, rows, (c, r) => r * cols + c);
+}
+
+/* Arrival times moved to another window of the same country grid. */
+export function onWindow(win, arrival, to) {
+  const out = new Float64Array(to.rows * to.cols).fill(Infinity);
+  const dr = Math.round((win.north - to.north) * win.perDeg), dc = Math.round((to.west - win.west) * win.perDeg);
+  const left = Math.max(0, -dc), right = Math.min(to.cols, win.cols - dc);
+  for (let r = Math.max(0, -dr); r < Math.min(to.rows, win.rows - dr) && left < right; r++) {
+    const row = (r + dr) * win.cols + dc;
+    out.set(arrival.subarray(row + left, row + right), r * to.cols + left);
   }
+  return out;
+}
+
+/* Every cell under the line from one point to another, joined side to side, so no diagonal step slips between two
+   of them. Points are in rows and columns of the grid. */
+export function cellsUnder([r0, c0], [r1, c1], visit) {
+  const R = Math.floor(r1), C = Math.floor(c1), sr = Math.sign(r1 - r0), sc = Math.sign(c1 - c0);
+  const tr = 1 / Math.abs(r1 - r0), tc = 1 / Math.abs(c1 - c0);
+  let r = Math.floor(r0), c = Math.floor(c0), left = Math.abs(R - r) + Math.abs(C - c);
+  let nextR = (sr > 0 ? r + 1 - r0 : r0 - r) * tr, nextC = (sc > 0 ? c + 1 - c0 : c0 - c) * tc;
+  visit(r, c);
+  while (left-- > 0) {
+    if (r !== R && c !== C && Math.abs(nextR - nextC) < 1e-6) visit(r, c + sc); // right through a corner: count both cells beside it
+    if (c === C || (r !== R && nextR < nextC + 1e-6)) { r += sr; nextR += tr; } else { c += sc; nextC += tc; }
+    visit(r, c);
+  }
+}
+
+export function stripCells(win, points) {
+  const at = ([lat, lon]) => [(win.north - lat) * win.perDeg, (lon - win.west) * win.perDeg], out = new Set();
+  for (let k = 1; k < points.length; k++) {
+    cellsUnder(at(points[k - 1]), at(points[k]), (r, c) => { if (r >= 0 && c >= 0 && r < win.rows && c < win.cols) out.add(r * win.cols + c); });
+  }
+  return [...out];
+}
+
+export function plough(win, strip) {
+  for (const i of stripCells(win, strip.points)) win.breaks[i] = Math.max(win.breaks[i], strip.width);
 }
 
 /* Outline of the cells reached within `hour` as GeoJSON MultiPolygon coordinates.
@@ -330,12 +400,14 @@ function inRing([x, y], ring) {
   return inside;
 }
 
-/* Villages the fire reaches: the first hour it comes within the village's built-up radius. */
+/* Villages the fire reaches: the first hour it comes within the village's built-up radius, and `extra` km if it has any. */
+export const builtRadiusKm = (population) => Math.min(8, 0.7 + 0.5 * Math.sqrt(Math.max(0, population) / 1000));
+
 export function villagesReached(win, sim, places, hours) {
   const { rows, cols, north, west, perDeg } = win, { arrival, dx, dy } = sim;
   const out = [];
   for (const p of places) {
-    const reach = Math.min(8, 0.7 + 0.5 * Math.sqrt(Math.max(0, p.population) / 1000));
+    const reach = builtRadiusKm(p.population) + (p.extra || 0);
     const r = (north - p.lat) * perDeg - 0.5, c = (p.lon - west) * perDeg - 0.5;
     const R = reach / dy, C = reach / dx;
     if (r + R < 0 || c + C < 0 || r - R >= rows || c - C >= cols) continue;

@@ -1,7 +1,7 @@
 /* Keeps the radar usable with no signal: the page itself, the last data and the map tiles already seen. */
 const SHELL = "sfr-shell-__BUILD__", DATA = "sfr-data", TILES = "sfr-tiles";
 const FILES = __FILES__;
-const TILE_LIMIT = 1500, WAIT_MS = 8000;
+const TILE_LIMIT = 1500, WAIT_MS = 8000, FIRST_MS = 60000;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -14,17 +14,14 @@ self.addEventListener("activate", (e) => {
   })());
 });
 
-const withTimeout = (req) => fetch(req, { signal: AbortSignal.timeout(WAIT_MS) });
-
 /* Fresh when there is a network, the last copy when there is none. The page is told which one it got. */
 async function fresh(req) {
-  const cache = await caches.open(DATA);
+  const cache = await caches.open(DATA), old = await cache.match(req);
   try {
-    const res = await withTimeout(req);
+    const res = await fetch(req, { signal: AbortSignal.timeout(old ? WAIT_MS : FIRST_MS) }); // with no copy to show instead, a slow answer is worth the wait
     if (res.ok) await cache.put(req, res.clone());
     return res;
   } catch (err) {
-    const old = await cache.match(req);
     if (!old) throw err;
     const headers = new Headers(old.headers);
     headers.set("x-from-device", "1");

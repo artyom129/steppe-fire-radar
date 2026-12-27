@@ -223,6 +223,15 @@ def create_app(settings: Settings | None = None, atlas: Atlas | None = None) -> 
         headers = {**headers, "Content-Encoding": "identity", "Cache-Control": "public, max-age=86400"}
         return Response(body, media_type="application/gzip", headers=headers)
 
+    @app.get("/api/offline/roads")
+    def offline_roads() -> Response:
+        """Roads between junctions, gzipped: a JSON header with the list of arrays, then the arrays."""
+        body = offline.roads()
+        if body is None:
+            raise HTTPException(404, detail="This server has no road network.")
+        headers = {"Content-Encoding": "identity", "Cache-Control": "public, max-age=86400"}
+        return Response(body, media_type="application/gzip", headers=headers)
+
     @app.get("/api/offline/places")
     def offline_places() -> JSONResponse:
         """Every settlement in Kazakhstan as compact rows."""

@@ -133,6 +133,7 @@ svg { flex: none; }
 
 /* villages, ordered by when the fire may arrive */
 .rows { display: grid; border-top: 1px solid var(--line); }
+:lang(kk) .rows:not(.season-rows) { --eta-w: 104px; } /* «21:50 дейін» is longer than «к 21:50» */
 .rows li { border-bottom: 1px solid var(--line); }
 .row {
   width: 100%; display: grid; grid-template-columns: var(--eta-w, 84px) 1fr auto; gap: 12px; align-items: center; text-align: left;
@@ -155,6 +156,19 @@ button.row:hover { background: var(--panel-2); }
 .eta.warned { background: none; padding-left: 0; color: var(--ok); }
 .eta.missed { background: none; padding-left: 0; color: #ff8b75; }
 .empty { color: var(--text-3); font-size: var(--fs-1); padding: 10px 4px; }
+
+/* what to do about one village: opens under its row */
+.row.opens { grid-template-columns: var(--eta-w, 84px) 1fr auto 16px; }
+.row.opens svg { width: 16px; height: 16px; fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease); }
+.row.opens[aria-expanded="true"] svg { transform: rotate(180deg); }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 6px 4px 18px; }
+.plan .do { display: grid; gap: 6px; }
+.plan h4 { margin: 0; font-size: var(--fs-3); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.plan .said { font-weight: 600; }
+.plan .line { display: inline-block; width: 22px; height: 4px; margin-right: 9px; border-radius: 2px; vertical-align: 0.24em; } /* the same line as on the map */
+.plan .line.strip { background: var(--text); }
+.plan .line.road { background: var(--cool); }
+.plan .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
 
 /* fires */
 .cards { display: grid; border-top: 1px solid var(--line); }
@@ -181,13 +195,13 @@ button.row:hover { background: var(--panel-2); }
 .back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .detail-title { font-size: var(--fs-4); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
 .meta { color: var(--text-2); }
-.hours { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hour { padding: 10px 12px 12px; border-radius: var(--r-s); background: var(--panel-2); border-top: 3px solid; display: grid; gap: 3px; }
 .hour.h1 { border-top-color: var(--h1); }
 .hour.h3 { border-top-color: var(--h3); }
 .hour.h6 { border-top-color: var(--h6); }
 .hour.h12 { border-top-color: var(--h12); }
-.hour .at { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--fs-3); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hour .at { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; font-size: var(--fs-3); font-weight: 700; font-variant-numeric: tabular-nums; }
 .hour .at .in { font-size: var(--fs-0); font-weight: 500; color: var(--text-3); white-space: nowrap; }
 .hour .ros { font-size: var(--fs-1); }
 .hour .wx { font-size: var(--fs-0); color: var(--text-3); display: flex; align-items: center; gap: 4px; }

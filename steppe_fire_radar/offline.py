@@ -12,6 +12,7 @@ from . import landcover
 from .places import Atlas
 
 STATIC = Path(__file__).resolve().parent / "static"
+ROADS = Path(__file__).resolve().parents[1] / "data" / "roads.bin.gz"
 KEPT = {".html", ".css", ".js", ".mjs", ".svg", ".png", ".woff2"}
 
 MANIFEST = {
@@ -43,6 +44,12 @@ def ground() -> tuple[bytes, dict[str, str]] | None:
     headers = {"rows": rows, "cols": cols, "north": grid.north, "west": grid.west, "per-deg": grid.per_deg}
     body = gzip.compress(grid.codes.tobytes() + grid.breaks.tobytes(), 6, mtime=0)
     return body, {f"X-Grid-{k}": str(v) for k, v in headers.items()}
+
+
+@lru_cache(maxsize=1)
+def roads() -> bytes | None:
+    """The road network as tools/build_roads.py packed it, gzipped; static/escape.js reads it."""
+    return ROADS.read_bytes() if ROADS.exists() else None
 
 
 def places(atlas: Atlas) -> dict:

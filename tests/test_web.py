@@ -112,6 +112,17 @@ def test_offline_ground_is_the_server_grid(client):
     assert np.array_equal(raw[rows * cols :].reshape(rows, cols), grid.breaks)
 
 
+def test_offline_roads(client):
+    r = client.get("/api/offline/roads")
+    assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
+    raw = gzip.decompress(r.content)
+    size = int.from_bytes(raw[:4], "little")
+    head = json.loads(raw[4 : 4 + size])
+    width = {"i4": 4, "u2": 2, "u1": 1}
+    assert len(raw) == 4 + size + sum(width[kind] * n for _, kind, n in head["arrays"])
+    assert "OpenStreetMap" in head["source"] and "KAZ01" in head["refs"]
+
+
 def test_offline_places(client, atlas):
     got = client.get("/api/offline/places").json()
     assert len(got["places"]) == len(atlas.settlements)

@@ -1,7 +1,9 @@
 import * as maplibregl from "/static/vendor/maplibre/maplibre-gl.mjs";
+import { createPlan } from "/static/plan.js";
 import { ask, createWhatIf, setVersion, words as keepWords } from "/static/whatif.js";
 
-const TZ = "Asia/Almaty"; // Kazakhstan uses one time zone, UTC+5, since March 2024
+// Kazakhstan has one time zone, UTC+5, since March 2024; an old phone may not know that, so it is spelled out
+const zoneAt = (iso) => (Date.parse(iso) < Date.UTC(2024, 1, 29, 18) ? "Asia/Almaty" : "Etc/GMT-5");
 const LOCALES = { kk: "kk-KZ", ru: "ru-RU", en: "en-GB" };
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -286,15 +288,15 @@ function num(v, digits = 1) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(v);
 }
 function clock(iso) {
-  return new Intl.DateTimeFormat(LOCALES[state.lang], { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALES[state.lang], { timeZone: zoneAt(iso), hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 function dayClock(iso) {
   if (state.lang === "kk") {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "numeric" })
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zoneAt(iso), day: "numeric", month: "numeric" })
       .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
     return `${p.day} ${KK_MONTHS[Number(p.month) - 1]}, ${clock(iso)}`;
   }
-  return new Intl.DateTimeFormat(LOCALES[state.lang], { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALES[state.lang], { timeZone: zoneAt(iso), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 function dayOnly(isoDate) {
   const d = new Date(`${isoDate}T12:00:00Z`);
@@ -385,6 +387,7 @@ map.once("style.load", () => {
   map.addSource("ground", { type: "raster", tiles: ["ground://{z}/{x}/{y}"], tileSize: 256, minzoom: 3, maxzoom: 10, bounds: [46, 40, 88, 56] });
   map.addLayer({ id: "ground", type: "raster", source: "ground", layout: { visibility: "none" }, paint: { "raster-resampling": "nearest", "raster-fade-duration": 0 } }, "water");
   map.addSource("strip", { type: "geojson", data: EMPTY });
+  map.addSource("exit", { type: "geojson", data: EMPTY });
   map.addSource("border", { type: "geojson", data: EMPTY });
   map.addSource("regions", { type: "geojson", data: EMPTY });
   map.addSource("cones", { type: "geojson", data: EMPTY });
@@ -416,7 +419,7 @@ map.once("style.load", () => {
     paint: { "circle-radius": ["case", ["get", "danger"], 15, 9], "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 2,
       "circle-stroke-color": ["match", ["get", "level"], "critical", COLORS[1], "high", COLORS[3], "watch", COLORS[6], "later", COLORS[12], "industrial", "#7db6cf", "rgba(239,232,220,0.5)"] } });
   map.addLayer({ id: "villages", type: "circle", source: "villages",
-    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 10, 6.5], "circle-color": ["match", ["get", "level"], "critical", COLORS[1], "high", COLORS[3], "watch", COLORS[6], "later", COLORS[12], "#9c9478"],
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 10, 6.5], "circle-color": ["match", ["get", "level"], "critical", COLORS[1], "high", COLORS[3], "watch", COLORS[6], "later", COLORS[12], "safe", "#7fd1a0", "#9c9478"],
       "circle-stroke-color": "#0d110e", "circle-stroke-width": 1.5 } });
   map.addLayer({ id: "village-names", type: "symbol", source: "villages", minzoom: 8.5,
     filter: ["!=", ["get", "level"], "near"],
@@ -428,7 +431,11 @@ map.once("style.load", () => {
     "text-size": ["interpolate", ["linear"], ["get", "population"], 0, 11, 100000, 14], "symbol-sort-key": ["-", 0, ["get", "population"]], "text-padding": 6 },
     filter: [">=", ["get", "population"], ["step", ["zoom"], 100000, 6, 10000, 8, 1000, 9.5, 0]],
     paint: { "text-color": "#a39d90", "text-halo-color": "#0d110e", "text-halo-width": 1.4 } }, "villages");
-  map.addLayer({ id: "strip", type: "line", source: "strip", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#ece6da", "line-width": 3 } });
+  const drawn = { layout: { "line-cap": "round", "line-join": "round" }, filter: ["==", ["geometry-type"], "LineString"] };
+  map.addLayer({ id: "exit-case", type: "line", source: "exit", ...drawn, paint: { "line-color": "#0d110e", "line-width": 6.5 } }, "villages");
+  map.addLayer({ id: "exit", type: "line", source: "exit", ...drawn, paint: { "line-color": "#7db6cf", "line-width": 3.5 } }, "villages");
+  map.addLayer({ id: "strip-case", type: "line", source: "strip", ...drawn, paint: { "line-color": "#0d110e", "line-width": 7 } }, "villages");
+  map.addLayer({ id: "strip", type: "line", source: "strip", ...drawn, paint: { "line-color": "#ece6da", "line-width": 4 } }, "villages");
   map.addLayer({ id: "strip-ends", type: "circle", source: "strip", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": "#ece6da" } });
 
   for (const id of ["hot-core", "hot-glow", "fire-ring", "cones-fill"]) {
@@ -444,6 +451,7 @@ map.once("style.load", () => {
   drawMap();
   if (state.season.geo && state.source === "season") showSeasonDay();
   if (state.source === "whatif") whatif.show();
+  plan.redraw();
 });
 
 function showGround() {
@@ -481,7 +489,7 @@ function drawMap() {
   const cones = [], hot = [], points = [], villages = [];
   for (const fire of fires) {
     const focus = !state.selected || state.selected === fire.id;
-    for (const cone of [...fire.cones].reverse()) {
+    for (const cone of [...conesOf(fire)].reverse()) {
       cones.push({ type: "Feature", properties: { fire: fire.id, hour: cone.hour, focus }, geometry: coneGeometry(cone) });
     }
     for (const h of fire.hotspots || []) {
@@ -491,9 +499,11 @@ function drawMap() {
     points.push({ type: "Feature", properties: { fire: fire.id, level: fire.industrial ? "industrial" : fire.level, danger }, geometry: { type: "Point", coordinates: [fire.lon, fire.lat] } });
     if (!focus) continue;
     for (const v of fire.threats) {
-      villages.push({ type: "Feature", properties: { level: v.level, label: placeName(v) }, geometry: { type: "Point", coordinates: [v.lon, v.lat] } });
+      villages.push({ type: "Feature", properties: { level: plan.saved(v.id) ? "safe" : v.level, label: placeName(v) }, geometry: { type: "Point", coordinates: [v.lon, v.lat] } });
     }
   }
+  const to = plan.destination();
+  if (to) villages.push({ type: "Feature", properties: { level: "safe", label: placeName(to) }, geometry: { type: "Point", coordinates: [to.lon, to.lat] } });
   map.getSource("cones").setData(featureCollection(cones));
   map.getSource("hot").setData(featureCollection(hot));
   map.getSource("fires").setData(featureCollection(points));
@@ -501,6 +511,9 @@ function drawMap() {
   if (state.source !== "replay") map.getSource("burn").setData(EMPTY);
   drawConeLabels();
 }
+
+// with a ploughed strip in the plan the zones are the ones the strip leaves
+const conesOf = (fire) => plan.zones(fire) || fire.cones;
 
 function coneGeometry(cone) {
   return cone.polygons?.length ? { type: "MultiPolygon", coordinates: cone.polygons } : { type: "Polygon", coordinates: [cone.ring] };
@@ -527,11 +540,12 @@ function drawConeLabels() {
   const zoom = map.getZoom();
   if (zoom < 6.5) return;
   for (const fire of snap.fires) {
-    if (fire.stopped_by || !fire.cones.length) continue;
+    const cones = conesOf(fire);
+    if (fire.stopped_by || !cones.length) continue;
     if (state.selected && state.selected !== fire.id) continue;
     if (state.source === "replay" && fire.hotspot_count < 10) continue;
-    const outer = fire.cones.at(-1).hour;
-    for (const cone of fire.cones) {
+    const outer = cones.at(-1).hour;
+    for (const cone of cones) {
       if (zoom < 9.5 && !state.selected && cone.hour !== outer) continue;
       const el = document.createElement("div");
       el.className = `cone-label h${cone.hour}`;
@@ -633,7 +647,7 @@ function renderDetail(fire) {
       <span class="ros">${esc(L10n.fire)} ${esc(L10n.spread(num(s.ros_kmh)))}</span>
       <span class="wx">${arrow(s.weather.wind_from_deg + 180)}${esc(L10n.wind(Math.round(s.weather.wind_kmh)))}</span>
       <span class="wx">${esc(L10n.temp(Math.round(s.weather.temp_c)))}, ${esc(L10n.rh(s.weather.rh))}</span></div>`).join("");
-  const threats = fire.threats.slice(0, 30);
+  const threats = fire.threats.filter((v, i) => v.level !== "near" || i < 30);
   const line = L10n.fireLine(L10n.hotspots(fire.hotspot_count), L10n.ago(fire.age_hours)) + (fire.stopped_by ? ` ${L10n.stopped[fire.stopped_by]}.` : "");
   $("#detail-view").innerHTML = `
     <button class="back" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${esc(L10n.back)}</button>
@@ -649,15 +663,31 @@ function renderDetail(fire) {
       ${coverText(fire) ? `<div class="wide"><dt>${esc(L10n.facts_cover)}</dt><dd>${esc(coverText(fire))}</dd></div>` : ""}
     </dl>
     ${fire.industrial ? "" : `<h3 class="h">${esc(L10n.threatsHere)}</h3>
-    <ol class="rows">${threats.length ? threats.map((v) => `<li><div class="row">${etaCell(v, fire.last_seen)}
-      <span><span class="name">${esc(placeName(v))}</span></span><span class="km">${esc(L10n.km(num(v.distance_km)))}</span></div></li>`).join("") : `<li class="empty">${esc(L10n.noThreats)}</li>`}</ol>
+    ${threats.some((v) => v.level !== "near") ? `<p class="note">${esc(plan.hint())}</p>` : ""}
+    <ol class="rows">${threats.length ? threats.map((v) => {
+      const cells = `${etaCell(v, fire.last_seen)}<span class="name">${esc(placeName(v))}</span><span class="km">${esc(L10n.km(num(v.distance_km)))}</span>`;
+      return v.level === "near" ? `<li><div class="row">${cells}</div></li>`
+        : `<li><button class="row opens" data-plan="${esc(v.id)}" aria-expanded="false">${cells}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="plan" hidden></div></li>`;
+    }).join("") : `<li class="empty">${esc(L10n.noThreats)}</li>`}</ol>
     <details class="note"><summary>${esc(L10n.howTitle)}</summary><p>${esc(L10n.model)}</p></details>`}`;
   $("#back").addEventListener("click", closeFire);
+  $("#detail-view").querySelectorAll("[data-plan]").forEach((b) => b.addEventListener("click", () => {
+    plan.toggle(fire, fire.threats.find((v) => String(v.id) === b.dataset.plan));
+    keepInUrl("village", plan.current());
+  }));
+  plan.mount(fire);
 }
 
-function showView(id) {
+function keepInUrl(key, value) {
+  const url = new URL(location.href);
+  if (value == null) url.searchParams.delete(key); else url.searchParams.set(key, value);
+  history.replaceState(null, "", url);
+}
+
+function showView(id, refresh = false) {
+  const stay = refresh && !$(`#${id}`).hidden; // fresh data every five minutes must not pull the page from under the reader
   for (const v of ["summary-view", "detail-view", "replay-view", "season-view", "whatif-view"]) $(`#${v}`).hidden = v !== id;
-  $("#panel-body").scrollTop = 0;
+  if (!stay) $("#panel-body").scrollTop = 0;
 }
 
 function openFire(id, village) {
@@ -665,19 +695,23 @@ function openFire(id, village) {
   const fire = state.snap?.fires.find((f) => f.id === id);
   if (!fire) return;
   state.selected = id;
-  const url = new URL(location.href);
-  url.searchParams.set("fire", id);
-  history.replaceState(null, "", url);
+  keepInUrl("fire", id);
+  plan.close();
   renderDetail(fire);
   showView("detail-view");
   drawMap();
-  flyToFire(fire, village);
+  const threat = village && fire.threats.find((v) => v.id === village.id && v.level !== "near");
+  keepInUrl("village", threat?.id);
+  if (!threat) return flyToFire(fire, village);
+  plan.toggle(fire, threat);
+  $(`[data-plan="${threat.id}"]`)?.scrollIntoView({ block: "start" });
 }
 
 function closeFire() {
   state.selected = null;
-  const url = new URL(location.href);
-  if (url.searchParams.has("fire")) { url.searchParams.delete("fire"); history.replaceState(null, "", url); }
+  plan.close();
+  keepInUrl("fire");
+  keepInUrl("village");
   showView("summary-view");
   drawMap();
 }
@@ -1054,7 +1088,7 @@ function render() {
   renderSummary();
   renderList();
   const sel = state.selected && s.fires.find((f) => f.id === state.selected);
-  if (sel) { renderDetail(sel); showView("detail-view"); } else showView("summary-view");
+  if (sel) { renderDetail(sel); showView("detail-view", true); } else showView("summary-view", true);
   drawMap();
 }
 
@@ -1076,10 +1110,10 @@ async function load() {
     setOffline(r.headers.has("x-from-device"));
     state.snap = await r.json();
     applyKeep();
-    if (state.selected && !state.snap.fires.some((f) => f.id === state.selected)) state.selected = null;
+    if (state.selected && !state.snap.fires.some((f) => f.id === state.selected)) { state.selected = null; plan.close(); }
     const wanted = state.opened ? null : params.get("fire");
     render();
-    if (wanted) { state.opened = true; state.arrived = true; openFire(wanted); }
+    if (wanted) { state.opened = true; state.arrived = true; openFire(wanted, state.snap.fires.find((f) => f.id === wanted)?.threats.find((v) => String(v.id) === params.get("village"))); }
     else arrive();
   } catch {
     $("#summary").innerHTML = `<p class="sub">${esc(L10n.failed)}</p>`;
@@ -1091,6 +1125,7 @@ function setSource(source) {
   if (state.replay.timer) stopReplay();
   if (state.season.timer) stopSeason();
   whatif.reset();
+  plan.close();
   state.source = source;
   state.selected = null;
   state.snap = null;
@@ -1102,8 +1137,7 @@ function setSource(source) {
   }
   const url = new URL(location.href);
   if (source === "live") url.searchParams.delete("source"); else url.searchParams.set("source", source);
-  url.searchParams.delete("fire");
-  url.searchParams.delete("at");
+  for (const key of ["fire", "village", "at"]) url.searchParams.delete(key);
   history.replaceState(null, "", url);
   applyStatic();
   if (!DOCKED.has(source)) {
@@ -1155,6 +1189,11 @@ config.then((c) => {
 }).catch(() => {});
 
 /* ---------- what if, offline and install ---------- */
+const plan = createPlan({
+  map, state, esc, num, clock, placeName, drawMap, reduced: REDUCED, ready: () => mapReady, padding: () => panelPadding(),
+});
+window.__plan = plan;
+
 const whatif = createWhatIf({
   map, state, $, esc, num, placeName, drawMap, reduced: REDUCED,
   coverName: (k) => t().cover[k] || k,
@@ -1207,11 +1246,11 @@ $("#save-offline").addEventListener("click", async () => {
   try {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) { // the first visit: wait until this page goes through the worker
-      await new Promise((ok, no) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(no, 8000); });
+      await new Promise((ok, no) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(no, 30000); });
     }
     const { version } = await config;
     // from the page, not the ground worker: that one may have started before the service worker took over
-    const must = ["ground", "places"].map((k) => fetch(`/api/offline/${k}?v=${version}`));
+    const must = ["ground", "places", "roads"].map((k) => fetch(`/api/offline/${k}?v=${version}`));
     if ((await Promise.all(must)).some((r) => !r.ok)) throw new Error("ground");
     await ask("load");
     await Promise.all(["/api/config", "/api/border", "/api/regions", "/api/snapshot?source=live", "/api/snapshot?source=demo", "/api/season", "https://tiles.openfreemap.org/planet"].map((u) => fetch(u)));
